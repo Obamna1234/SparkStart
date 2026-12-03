@@ -12,8 +12,8 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -88,8 +88,9 @@ class SmokeTest {
                 if (k >= nodes.fetchSemanticsNodes().size) break
                 log("  click $k/$n")
                 try {
-                    nodes[k].performScrollTo()
-                    nodes[k].performClick()
+                    // Fire the button's own click action directly (no scroll/touch animation,
+                    // which can't finish while the test clock is paused).
+                    nodes[k].performSemanticsAction(SemanticsActions.OnClick)
                 } catch (e: AssertionError) {
                     // node moved or disappeared after an earlier click; not a crash
                 }
@@ -106,13 +107,13 @@ class SmokeTest {
         tick()
         for (tab in listOf("Industries", "Practice", "Progress", "Search")) {
             log("tab $tab")
-            rule.onNode(hasText(tab) and hasClickAction()).performClick()
+            rule.onNode(hasText(tab) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
             tick()
         }
         rule.onNode(hasSetTextAction()).performTextInput("e/l fault")
         tick()
         assertTrue(rule.onAllNodesWithText("Open →").fetchSemanticsNodes().isNotEmpty())
-        rule.onAllNodesWithText("Open →")[0].performClick()
+        rule.onAllNodesWithText("Open →")[0].performSemanticsAction(SemanticsActions.OnClick)
         tick(1000)
         // The lesson screen hides the bottom bar, so the Search tab must be gone.
         assertTrue(rule.onAllNodes(hasText("Search") and hasClickAction()).fetchSemanticsNodes().isEmpty())
