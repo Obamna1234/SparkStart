@@ -24,7 +24,10 @@ import com.sparkstart.app.ui.App
 import com.sparkstart.app.ui.BlockView
 import com.sparkstart.app.ui.SparkTheme
 import com.sparkstart.app.visuals.VisualHost
+import android.util.Log
 import org.junit.Assert.assertTrue
+import org.junit.FixMethodOrder
+import org.junit.runners.MethodSorters
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +38,10 @@ import org.junit.runner.RunWith
  * Any crash during composition, layout, drawing or a click fails the test.
  */
 @RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class SmokeTest {
+
+    private fun log(m: String) { Log.i("SmokeTest", m) }
 
     @get:Rule val rule = createComposeRule()
 
@@ -56,6 +62,7 @@ class SmokeTest {
             }
         }
         for (i in pages.indices) {
+            log("page $i/${pages.size}: ${pages[i].title}")
             rule.runOnIdle { idx = i }
             tick()
         }
@@ -72,12 +79,14 @@ class SmokeTest {
             }
         }
         for (i in visuals.indices) {
+            log("visual ${visuals[i]}")
             rule.runOnIdle { idx = i }
             tick()
             val n = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size
             for (k in 0 until minOf(n, 40)) {
                 val nodes = rule.onAllNodes(hasClickAction())
                 if (k >= nodes.fetchSemanticsNodes().size) break
+                log("  click $k/$n")
                 try {
                     nodes[k].performScrollTo()
                     nodes[k].performClick()
@@ -96,6 +105,7 @@ class SmokeTest {
         rule.setContent { SparkTheme { App(store) } }
         tick()
         for (tab in listOf("Industries", "Practice", "Progress", "Search")) {
+            log("tab $tab")
             rule.onNode(hasText(tab) and hasClickAction()).performClick()
             tick()
         }
