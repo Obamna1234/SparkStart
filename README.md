@@ -30,15 +30,15 @@ Installing a newer version over an older one keeps your progress.
 
 ## How the build works
 
-- **Every push and pull request:** unit tests, a debug-signed *test* APK (kept 7 days as a build artifact, never published), an emulator smoke test that opens every lesson page and every diagram, and security checks.
-- **Pushes to `main`:** once all of that passes, CI builds the release-signed APK inside the protected `release` environment.
-- **Releases:** the version lives in the `VERSION` file. When `main` gets a new `VERSION` (one with no `v<version>` tag yet) and every check passes, CI creates the `v<version>` tag and the GitHub Release with the signed APK attached. If anything fails, nothing is published. A new version is only set when the owner says "release it".
+- **Every push to `main`, every pull request, and manual runs:** unit tests, a debug-signed *test* APK (kept 7 days as a build artifact, never published), an emulator smoke test that opens every lesson page and every diagram, and security checks.
+- **Pushes to `main`:** once all of that passes, CI builds the release-signed APK inside the protected `release` environment and checks that it carries the pinned release certificate and asks for no permissions. That APK isn't uploaded anywhere unless it's a release.
+- **Releases:** the version lives in the `VERSION` file. When `main` gets a new `VERSION` (one with no `v<version>` tag yet) and every check passes, CI creates the GitHub Release as a draft, checks the signed APK is attached, then publishes it (which creates the `v<version>` tag). It only publishes from the newest commit on `main`. If anything fails, nothing is published. A new version is only set when the owner says "release it".
 
 ## Signing
 
 The signing key is **no longer in this repo**. The old committed key (`app/sparkstart.keystore`) and its password were retired and deleted, so don't trust any APK signed with it.
 
-The release key lives only as secrets in the protected `release` GitHub environment (`main` branch and `v*` tags only): `SPARKSTART_KEYSTORE_BASE64`, `SPARKSTART_KEYSTORE_PASSWORD`, `SPARKSTART_KEY_ALIAS`, `SPARKSTART_KEY_PASSWORD`. Without them you can only build debug test APKs. Only install SparkStart from this repo's Releases page.
+The release key lives only as secrets in the protected `release` GitHub environment (`main` branch only): `SPARKSTART_KEYSTORE_BASE64`, `SPARKSTART_KEYSTORE_PASSWORD`, `SPARKSTART_KEY_ALIAS`, `SPARKSTART_KEY_PASSWORD`. Without them you can only build debug test APKs. Only install SparkStart from this repo's Releases page.
 
 ## Adding or fixing content
 

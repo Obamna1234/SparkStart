@@ -15,7 +15,7 @@ android {
         // Single source of truth: the VERSION file at the repo root (e.g. 1.1.0).
         // versionCode = major*10000 + minor*100 + patch, so it always goes up with the version.
         val appVersion = rootProject.file("VERSION").readText().trim()
-        require(Regex("""\d+\.\d+\.\d+""").matches(appVersion)) { "VERSION must look like 1.2.3, got '$appVersion'" }
+        require(Regex("""(0|[1-9]\d*)\.(0|[1-9]\d?)\.(0|[1-9]\d?)""").matches(appVersion)) { "VERSION must look like 1.2.3, got '$appVersion'" }
         val (vMaj, vMin, vPat) = appVersion.split(".").map { it.toInt() }
         require(vMin < 100 && vPat < 100) { "minor/patch must be < 100" }
         versionCode = vMaj * 10000 + vMin * 100 + vPat

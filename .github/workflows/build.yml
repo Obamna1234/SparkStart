@@ -109,16 +109,23 @@ jobs:
 
       - name: Signing secrets only used by the release job
         run: |
-          if grep -rn 'SPARKSTART_KEY' .github/ --include='*.yml' | grep -v '^.github/workflows/build.yml:'; then
-            echo "::error::Signing secrets referenced outside build.yml"; exit 1
+          shopt -s nullglob
+          wf=(.github/workflows/*.yml .github/workflows/*.yaml)
+          others=$(printf '%s\n' "${wf[@]}" | grep -vx '.github/workflows/build.yml' || true)
+          if [ -n "$others" ] && grep -nE 'SPARKSTART_|secrets' $others; then
+            echo "::error::Secrets referenced outside build.yml"; exit 1
           fi
-          if grep -rnE '^\s*(pull_request_target|workflow_run)\s*:' .github/workflows/; then
+          if grep -nE '^\s*(pull_request_target|workflow_run)\s*:' "${wf[@]}"; then
             echo "::error::pull_request_target / workflow_run are not allowed"; exit 1
           fi
-          # every secrets.SPARKSTART_* reference must sit after "environment: release" in build.yml
+          if grep -nE 'toJSON\(\s*secrets|secrets\[' "${wf[@]}"; then
+            echo "::error::Bulk/dynamic secret access is not allowed"; exit 1
+          fi
+          # every secrets expression must sit inside the release job (after its environment line)
           envline=$(grep -n '^    environment: release' .github/workflows/build.yml | head -1 | cut -d: -f1)
-          first=$(grep -nE '\$\{\{ *secrets\.SPARKSTART_' .github/workflows/build.yml | head -1 | cut -d: -f1)
-          [ -n "$envline" ] && [ -n "$first" ] && [ "$first" -gt "$envline" ] || { echo "::error::Signing secrets used outside the release job"; exit 1; }
+          [ -n "$envline" ] || { echo "::error::release job lost its environment"; exit 1; }
+          early=$(grep -nE '\$\{\{ *secrets\.' .github/workflows/build.yml | awk -F: -v e="$envline" '$1+0 < e+0')
+          if [ -n "$early" ]; then echo "::error::Secrets used outside the release job: $early"; exit 1; fi
 
       - name: App stays offline with no permissions
         run: |
@@ -131,14 +138,15 @@ jobs:
 
       - name: Actions pinned to commit SHAs
         run: |
-          if grep -nE '^\s*(- )?uses: ' .github/workflows/*.yml | grep -vE '@[0-9a-f]{40}( |$)'; then
+          shopt -s nullglob
+          if grep -nE '^\s*(- )?uses: ' .github/workflows/*.yml .github/workflows/*.yaml | grep -vE '@[0-9a-f]{40}( |$)'; then
             echo "::error::Every action must be pinned to a full commit SHA"; exit 1
           fi
 
       - name: VERSION is valid
         run: |
           v=$(tr -d ' \r\n' < VERSION)
-          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::VERSION must look like 1.2.3"; exit 1; }
+          [[ "$v" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] || { echo "::error::VERSION must look like 1.2.3 (no leading zeros, minor/patch < 100)"; exit 1; }
 
   release:
     name: Sign (and publish if VERSION is new)
@@ -155,6 +163,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Only sign commits that are on main
         run: |
@@ -168,8 +177,9 @@ jobs:
         id: ver
         run: |
           git fetch --tags --force origin
+          git fetch --no-tags origin main
           v=$(tr -d ' \r\n' < VERSION)
-          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::VERSION must look like 1.2.3"; exit 1; }
+          [[ "$v" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] || { echo "::error::VERSION must look like 1.2.3 (no leading zeros, minor/patch < 100)"; exit 1; }
           echo "name=$v" >> "$GITHUB_OUTPUT"
           if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
@@ -179,7 +189,11 @@ jobs:
             if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$latest" "$v" | sort -V | tail -1)" != "$v" ]; then
               echo "::error::VERSION $v is lower than the latest release v$latest"; exit 1
             fi
-            if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            tip=$(git rev-parse origin/main)
+            if [ "$GITHUB_SHA" != "$tip" ]; then
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              echo "::warning::This commit is no longer the tip of main, so nothing is published from it."
+            elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
               echo "publish=true" >> "$GITHUB_OUTPUT"
               echo "::notice::New version v$v. Will publish if everything passes."
             else
@@ -234,6 +248,15 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/release.p12"
 
+      - name: Built APK requests no permissions
+        run: |
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          perms=$("$AAPT2" dump permissions app/build/outputs/apk/release/app-release.apk | grep -E 'uses-permission' || true)
+          echo "$perms"
+          # androidx adds this app-private permission for its own receivers; anything else fails
+          bad=$(echo "$perms" | grep -v "com.sparkstart.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" | grep . || true)
+          if [ -n "$bad" ]; then echo "::error title=Unexpected permission in APK::$bad"; exit 1; fi
+
       - name: Verify signature matches the pinned release certificate
         env:
           VER: ${{ steps.ver.outputs.name }}
@@ -248,14 +271,8 @@ jobs:
           fi
           cp app/build/outputs/apk/release/app-release.apk "SparkStart-$VER.apk"
 
-      - name: Upload signed APK (artifact)
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: SparkStart-signed-${{ steps.ver.outputs.name }}-run${{ github.run_number }}
-          path: SparkStart-*.apk
-          retention-days: 3
-
-      - name: Create tag + GitHub Release (new version only)
+      - name: Create DRAFT release with the APK (new version only)
+        id: draft
         if: steps.ver.outputs.publish == 'true'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
@@ -268,4 +285,16 @@ jobs:
             Only install SparkStart from this Releases page.
           files: SparkStart-*.apk
           fail_on_unmatched_files: true
-          make_latest: true
+          draft: true
+
+      - name: Check the APK is attached, then publish (creates the tag)
+        if: steps.ver.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RID: ${{ steps.draft.outputs.id }}
+          VER: ${{ steps.ver.outputs.name }}
+        run: |
+          [[ "$RID" =~ ^[0-9]+$ ]] || { echo "::error::No draft release id"; exit 1; }
+          names=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RID" --jq '.assets[] | select(.state=="uploaded") | .name')
+          echo "$names" | grep -qx "SparkStart-$VER.apk" || { echo "::error::APK missing from the draft, so it was not published"; exit 1; }
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RID" -F draft=false -f make_latest=true --jq '.html_url'

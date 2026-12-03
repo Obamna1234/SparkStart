@@ -8,7 +8,7 @@ These rules come from the repo owner and apply to every session that works on th
 - If a secret is ever found in the repo or its history, stop, tell the owner, and treat it as compromised.
 
 ## Signing
-- Release signing secrets (`SPARKSTART_KEYSTORE_BASE64`, `SPARKSTART_KEYSTORE_PASSWORD`, `SPARKSTART_KEY_ALIAS`, `SPARKSTART_KEY_PASSWORD`) live **only** in the protected GitHub environment **`release`** (deployment rules: branch `main`, tags `v*`).
+- Release signing secrets (`SPARKSTART_KEYSTORE_BASE64`, `SPARKSTART_KEYSTORE_PASSWORD`, `SPARKSTART_KEY_ALIAS`, `SPARKSTART_KEY_PASSWORD`) live **only** in the protected GitHub environment **`release`** (deployment rule: branch `main` only).
 - Only the `release` job in `.github/workflows/build.yml` may use them. It runs only for `main`, inside the `release` environment, and checks the commit is on `main` before signing. Never reference the secrets from pull-request jobs, other branches, other workflows, other environments or repository-level secrets. Never use `pull_request_target` or `workflow_run`.
 - The signed APK must match the pinned certificate in `.github/release-cert-sha256.txt` (public fingerprint, not a secret).
 - Builds without the secrets are debug-signed test builds. They are **never published**.
