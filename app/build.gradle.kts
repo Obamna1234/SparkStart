@@ -16,14 +16,20 @@ android {
         versionName = System.getenv("VERSION_NAME") ?: "1.0-dev"
     }
 
-    // One fixed key so every new build installs over the old one
-    // and your progress is kept. See README for details.
+    // Release signing comes ONLY from CI secrets in the protected "release" environment.
+    // No keystore or password is stored in this repo. Without the secrets, only
+    // debug (test) builds are possible, and those are never published.
+    val ksPath = System.getenv("SPARKSTART_KEYSTORE_FILE")
+    val haveReleaseKey = ksPath != null && file(ksPath).exists()
     signingConfigs {
-        create("shared") {
-            storeFile = file("sparkstart.keystore")
-            storePassword = "sparkstart"
-            keyAlias = "sparkstart"
-            keyPassword = "sparkstart"
+        if (haveReleaseKey) {
+            create("release") {
+                storeFile = file(ksPath!!)
+                storeType = "pkcs12"
+                storePassword = System.getenv("SPARKSTART_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("SPARKSTART_KEY_ALIAS")
+                keyPassword = System.getenv("SPARKSTART_KEY_PASSWORD")
+            }
         }
     }
 
@@ -35,10 +41,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("shared")
-        }
-        getByName("debug") {
-            signingConfig = signingConfigs.getByName("shared")
+            if (haveReleaseKey) signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -67,4 +70,5 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.material3:material3")
+    testImplementation("junit:junit:4.13.2")
 }

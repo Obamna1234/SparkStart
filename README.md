@@ -26,11 +26,19 @@ This is a study aid, not the Wiring Rules. It can't check its content against th
 
 Installing a newer version over an older one keeps your progress.
 
+> **Upgrading from 1.0.8 or earlier:** those builds were signed with an old key that has been retired. Uninstall the old app once, then install the new release. Your progress resets this one time only.
+
 ## How the build works
 
-Every push to `main` triggers GitHub Actions (`.github/workflows/build.yml`). It builds a signed release APK and publishes it as a new GitHub Release automatically.
+- **Every push and pull request** runs the unit tests and builds a debug-signed *test* APK (kept as a build artifact for 7 days, never published).
+- **Pushes to `main`** also build a release-signed APK inside the protected `release` environment, for the owner to test. It isn't published.
+- **A GitHub Release is only published from a `v*` tag**, after the tests pass, an independent security review is done, and the owner says "release it".
 
-The app is signed with `app/sparkstart.keystore` (committed on purpose) so every build can install over the last one. Because that key is public, only install SparkStart APKs from this repo's Releases page.
+## Signing
+
+The signing key is **no longer in this repo**. The old committed key (`app/sparkstart.keystore`) and its password were retired and deleted, so don't trust any APK signed with it.
+
+The release key lives only as secrets in the protected `release` GitHub environment (`main` branch and `v*` tags only): `SPARKSTART_KEYSTORE_BASE64`, `SPARKSTART_KEYSTORE_PASSWORD`, `SPARKSTART_KEY_ALIAS`, `SPARKSTART_KEY_PASSWORD`. Without them you can only build debug test APKs. Only install SparkStart from this repo's Releases page.
 
 ## Adding or fixing content
 
