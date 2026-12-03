@@ -115,10 +115,10 @@ jobs:
           if [ -n "$others" ] && grep -nE 'SPARKSTART_|secrets' $others; then
             echo "::error::Secrets referenced outside build.yml"; exit 1
           fi
-          if grep -nE '^\s*(pull_request_target|workflow_run)\s*:' "${wf[@]}"; then
+          if grep -HnwE 'pull_request_target|workflow_run' "${wf[@]}" | grep -vE '^\.github/workflows/build\.yml:[0-9]+:          (if grep -HnwE |  echo "::error::pull_request_target / workflow_run are not allowed")'; then
             echo "::error::pull_request_target / workflow_run are not allowed"; exit 1
           fi
-          if grep -nE 'toJSON\(\s*secrets|secrets\[' "${wf[@]}"; then
+          if grep -inE 'tojson\(\s*secrets|secrets\[' "${wf[@]}"; then
             echo "::error::Bulk/dynamic secret access is not allowed"; exit 1
           fi
           # every secrets expression must sit inside the release job (after its environment line)
@@ -250,11 +250,15 @@ jobs:
 
       - name: Built APK requests no permissions
         run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
           AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          perms=$("$AAPT2" dump permissions app/build/outputs/apk/release/app-release.apk | grep -E 'uses-permission' || true)
-          echo "$perms"
-          # androidx adds this app-private permission for its own receivers; anything else fails
-          bad=$(echo "$perms" | grep -v "com.sparkstart.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" | grep . || true)
+          [ -x "$AAPT2" ] || { echo "::error::aapt2 not found"; exit 1; }
+          out=$("$AAPT2" dump permissions "$APK")
+          echo "$out"
+          echo "$out" | grep -q '^package:' || { echo "::error::aapt2 output not understood"; exit 1; }
+          # androidx adds this app-private (signature) permission for its own receivers; anything else fails
+          bad=$(echo "$out" | grep 'uses-permission' | grep -vx "uses-permission: name='com.sparkstart.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'" || true)
           if [ -n "$bad" ]; then echo "::error title=Unexpected permission in APK::$bad"; exit 1; fi
 
       - name: Verify signature matches the pinned release certificate
