@@ -30,9 +30,9 @@ Installing a newer version over an older one keeps your progress.
 
 ## How the build works
 
-- **Every push and pull request** runs the unit tests and builds a debug-signed *test* APK (kept as a build artifact for 7 days, never published).
-- **Pushes to `main`** also build a release-signed APK inside the protected `release` environment, for the owner to test. It isn't published.
-- **A GitHub Release is only published from a `v*` tag**, after the tests pass, an independent security review is done, and the owner says "release it".
+- **Every push and pull request:** unit tests, a debug-signed *test* APK (kept 7 days as a build artifact, never published), an emulator smoke test that opens every lesson page and every diagram, and security checks.
+- **Pushes to `main`:** once all of that passes, CI builds the release-signed APK inside the protected `release` environment.
+- **Releases:** the version lives in the `VERSION` file. When `main` gets a new `VERSION` (one with no `v<version>` tag yet) and every check passes, CI creates the `v<version>` tag and the GitHub Release with the signed APK attached. If anything fails, nothing is published. A new version is only set when the owner says "release it".
 
 ## Signing
 
