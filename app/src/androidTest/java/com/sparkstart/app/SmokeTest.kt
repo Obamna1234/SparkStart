@@ -1,0 +1,110 @@
+package com.sparkstart.app
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.sparkstart.app.content.Course
+import com.sparkstart.app.data.Store
+import com.sparkstart.app.data.Visual
+import com.sparkstart.app.ui.App
+import com.sparkstart.app.ui.BlockView
+import com.sparkstart.app.ui.SparkTheme
+import com.sparkstart.app.visuals.VisualHost
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * On-device smoke tests: render every lesson page and every interactive diagram,
+ * press every button in every diagram, and click through the main app screens.
+ * Any crash during composition, layout, drawing or a click fails the test.
+ */
+@RunWith(AndroidJUnit4::class)
+class SmokeTest {
+
+    @get:Rule val rule = createComposeRule()
+
+    private fun tick(ms: Long = 400) {
+        rule.mainClock.advanceTimeBy(ms)
+        rule.waitForIdle()
+    }
+
+    @Test fun everyLessonPageRenders() {
+        rule.mainClock.autoAdvance = false // diagrams animate forever
+        val pages = Course.modules.flatMap { m -> m.lessons.flatMap { l -> l.pages } }
+        var idx by mutableIntStateOf(0)
+        rule.setContent {
+            SparkTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    pages[idx].blocks.forEach { BlockView(it) {} }
+                }
+            }
+        }
+        for (i in pages.indices) {
+            rule.runOnIdle { idx = i }
+            tick()
+        }
+        assertTrue(pages.size > 100)
+    }
+
+    @Test fun everyDiagramSurvivesPressingEveryButton() {
+        rule.mainClock.autoAdvance = false
+        val visuals = Visual.entries
+        var idx by mutableIntStateOf(0)
+        rule.setContent {
+            SparkTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) { VisualHost(visuals[idx], "") }
+            }
+        }
+        for (i in visuals.indices) {
+            rule.runOnIdle { idx = i }
+            tick()
+            val n = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size
+            for (k in 0 until minOf(n, 40)) {
+                val nodes = rule.onAllNodes(hasClickAction())
+                if (k >= nodes.fetchSemanticsNodes().size) break
+                try {
+                    nodes[k].performScrollTo()
+                    nodes[k].performClick()
+                } catch (e: AssertionError) {
+                    // node moved or disappeared after an earlier click; not a crash
+                }
+                tick(700)
+            }
+            tick(4000) // let timers in the box simulations run out
+        }
+    }
+
+    @Test fun mainScreensAndSearchWork() {
+        rule.mainClock.autoAdvance = false
+        val store = Store(InstrumentationRegistry.getInstrumentation().targetContext)
+        rule.setContent { SparkTheme { App(store) } }
+        tick()
+        for (tab in listOf("Industries", "Practice", "Progress", "Search")) {
+            rule.onNode(hasText(tab) and hasClickAction()).performClick()
+            tick()
+        }
+        rule.onNode(hasSetTextAction()).performTextInput("e/l fault")
+        tick()
+        assertTrue(rule.onAllNodesWithText("Open →").fetchSemanticsNodes().isNotEmpty())
+        rule.onAllNodesWithText("Open →")[0].performClick()
+        tick(1000)
+        // The lesson screen hides the bottom bar, so the Search tab must be gone.
+        assertTrue(rule.onAllNodes(hasText("Search") and hasClickAction()).fetchSemanticsNodes().isEmpty())
+    }
+}
