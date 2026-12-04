@@ -33,7 +33,14 @@ object Course {
         machinesModule,
         rulesModule,
         domesticModule,
-        commercialModule
+        commercialModule,
+        rulesExplainedModule,
+        industrialModule,
+        constructionModule,
+        emergencyModule,
+        solarModule,
+        appliancesModule,
+        lowVoltageModule
     )
 
     private val lessonIndex: Map<String, Pair<Module, Lesson>> =
@@ -56,7 +63,42 @@ object Course {
             extraQuizzes.filter { moduleId == null || it.first == moduleId }.map { it.second }
     }
 
+    /** All quiz questions inside the given lessons (used for topic quizzes). */
+    fun quizzesForLessons(ids: Collection<String>): List<Quiz> =
+        ids.mapNotNull { lesson(it) }.flatMap { l -> l.pages.flatMap { p -> p.blocks.filterIsInstance<Quiz>() } }.distinct()
+
+    /**
+     * Questions for a quiz scope: null = everything, otherwise a sector id, a topic (sub-category) id
+     * or a module id. Extra questions come along when their module has lessons in the scope.
+     */
+    fun quizzesForScope(scope: String?): List<Quiz> {
+        if (scope == null) return quizzes(null)
+        val ids: Set<String> = Sectors.sector(scope)?.let { Sectors.sectorLessonIds(it) }
+            ?: Sectors.sub(scope)?.second?.lessonIds?.toSet()
+            ?: return quizzes(scope)
+        val extraMods = modules.filter { m -> m.lessons.any { it.id in ids } }.map { it.id }.toSet()
+        return (quizzesForLessons(ids) + extraQuizzes.filter { it.first in extraMods }.map { it.second }).distinct()
+    }
+
+    fun scopeTitle(scope: String?): String =
+        if (scope == null) "Mixed quiz"
+        else Sectors.sector(scope)?.title ?: Sectors.sub(scope)?.second?.title ?: module(scope)?.title ?: "Quiz"
+
     internal val extraQuizzes: List<Pair<String, Quiz>> = listOf(
+        "industrial" to Quiz("What does the 'seal-in' contact in a start/stop circuit do?", listOf("Stops the motor", "Keeps the coil on after START is released", "Protects against overload", "Reverses the motor"), 1, "The contactor's own auxiliary contact, in parallel with START, holds the coil in."),
+        "industrial" to Quiz("Gas hazardous area where an explosive atmosphere is likely in normal operation?", listOf("Zone 0", "Zone 1", "Zone 2", "Zone 21"), 1, "Zone 1: likely to occur in normal operation. Zone 0 is continuous/long periods, Zone 2 unlikely and short."),
+        "industrial" to Quiz("Before IR-testing a motor fed by a VSD you should…", listOf("Leave the drive connected", "Disconnect the drive from the motor cable", "Turn the drive to 0 Hz", "Bridge the DC bus"), 1, "The test voltage can damage drive electronics. Disconnect it first (after isolation and the capacitor wait time)."),
+        "construction" to Quiz("Which standard covers electrical installations on construction and demolition sites?", listOf("AS/NZS 3012", "AS/NZS 5033", "AS/NZS 2293", "AS/NZS 60079.14"), 0, "AS/NZS 3012:2019."),
+        "construction" to Quiz("In WA, when must a Preliminary Notice be lodged for notifiable work?", listOf("After the job", "Before starting the work", "Only for solar", "Within 28 days"), 1, "Before the notifiable work starts, to the network operator (via eNotice)."),
+        "emergency" to Quiz("How far should you stay from a fallen power line?", listOf("2 m", "4 m", "At least 8 m", "Touching distance is fine if it's not sparking"), 2, "At least 8 metres. Always assume it's live."),
+        "emergency" to Quiz("Who must be told immediately about an electric shock in WA?", listOf("Nobody if it was minor", "The network operator (or Building and Energy if unknown)", "Only the customer", "The local council"), 1, "All shocks must be reported immediately to the network operator, or Building and Energy if the operator can't be identified."),
+        "solar" to Quiz("Which standard covers PV arrays up to the inverter input?", listOf("AS/NZS 5033", "AS/NZS 4777.2", "AS/NZS 3760", "AS/NZS 3008"), 0, "AS/NZS 5033:2021 (PV arrays). AS/NZS 4777.1 covers connecting the inverter."),
+        "solar" to Quiz("From what date was AS/NZS 4777.1:2024 mandatory for new LV inverter connections?", listOf("1 January 2024", "23 February 2025", "1 July 2026", "It's optional"), 1, "23 February 2025."),
+        "appliances" to Quiz("Which appliance class has no earth wire?", listOf("Class I", "Class II", "Class III only", "All of them"), 1, "Class II is double insulated (square-in-square symbol)."),
+        "appliances" to Quiz("4 mA on a 4–20 mA level loop means…", listOf("A wire is broken", "0% (empty)", "50%", "100%"), 1, "4 mA is the live zero (0%). 0 mA would indicate a fault."),
+        "rules_x" to Quiz("In a new house, which final subcircuits need 30 mA RCD protection?", listOf("Only power points", "Only wet areas", "All of them", "Only lighting"), 2, "AS/NZS 3000:2018 2.6.3.2.2: all final subcircuits in domestic and residential installations."),
+        "rules_x" to Quiz("Maximum voltage drop from point of supply (normal case)?", listOf("2%", "5%", "10%", "15%"), 1, "5% (3.6.2), with a 7% exception where supplied from an on-site substation."),
+        "lowvolt" to Quiz("What must data/telecoms cablers hold?", listOf("Nothing special", "ACMA cabling registration", "A gas licence", "A crane ticket"), 1, "Customer cabling must be done by a registered cabler under ACMA's cabling rules."),
         "basics" to Quiz("What unit is current measured in?", listOf("Volts", "Ohms", "Amps", "Watts"), 2, "Current is measured in amps (A)."),
         "basics" to Quiz("What is 1 kW in watts?", listOf("10 W", "100 W", "1000 W", "1,000,000 W"), 2, "Kilo = 1000."),
         "safety" to Quiz("Which tester should NOT be used on its own to prove a circuit dead?", listOf("Two-pole voltage tester", "Non-contact 'volt stick'", "Multimeter on V~ (CAT rated)", "Approved voltage indicator"), 1, "Non-contact testers can miss voltage. Use an approved contact tester with test-prove-test."),

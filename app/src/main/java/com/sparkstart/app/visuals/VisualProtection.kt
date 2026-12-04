@@ -70,7 +70,7 @@ internal fun SwitchActiveSim() {
     var on by remember { mutableStateOf(false) }
     val ink = ink()
     val dead = Color(0xFF9E9E9E)
-    PillRow(listOf("Switch in ACTIVE ✅", "Switch in NEUTRAL ❌"), where) { where = it }
+    PillRow(listOf("Switch in ACTIVE", "Switch in NEUTRAL"), where) { where = it }
     Canvas(Modifier.fillMaxWidth().height(190.dp)) {
         val l = size.width * 0.12f
         val lx = size.width * 0.8f
@@ -208,7 +208,7 @@ internal fun MenFaultSim() {
         val caseEx = (appL + appR) / 2
         earthLine(Offset(caseEx, H * 0.6f), Offset(caseEx, eY), 3.dp.toPx())
         earthLine(Offset(caseEx, eY), Offset(barX, eY), 3.dp.toPx())
-        if (mode >= 1) label("⚡ fault: active touching the case", (appL + appR) / 2 - 10.dp.toPx(), H * 0.07f, Palette.Bad, 10f)
+        if (mode >= 1) label("fault: active touching the case", (appL + appR) / 2 - 10.dp.toPx(), H * 0.07f, Palette.Bad, 10f)
         if (caseLive) stickPerson(Offset(appR - 4.dp.toPx(), gY), 50.dp.toPx(), Palette.Bad)
 
         // current path
@@ -232,7 +232,7 @@ internal fun MenFaultSim() {
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        if (mode == 0) Button(onClick = { mode = 1 }) { Text("Make a fault ⚡") }
+        if (mode == 0) Button(onClick = { mode = 1 }) { Text("Make a fault") }
         else Button(onClick = { mode = 0 }) { Text("Fix fault & reset") }
         Spacer(Modifier.width(8.dp))
         OutlinedButton(onClick = { menRemoved = !menRemoved; if (mode == 2) mode = 1 }) {
@@ -371,7 +371,7 @@ internal fun BreakerSim() {
     }
     LabeledSlider("Current drawn by the circuit", load, 0f..40f) { load = it }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        Button(onClick = { tripped = true; how = "magnetic" }) { Text("Short circuit! ⚡") }
+        Button(onClick = { tripped = true; how = "magnetic" }) { Text("Short circuit!") }
         Spacer(Modifier.width(8.dp))
         OutlinedButton(onClick = { if (heat < 0.5f) { tripped = false; how = "" } }) { Text("Reset breaker") }
     }

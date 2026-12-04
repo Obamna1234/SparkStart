@@ -86,8 +86,8 @@ internal val ugBoxesModule = Module(
                 "The E/L test circuit",
                 P("The E/L TEST button doesn't fake anything. It makes a REAL leakage current through the toroid: 24 V AC → test button → a big resistor → one wire passed once through the toroid → back to the return."),
                 bullets(
-                    "Jumbo side: 220 Ω 50 W. 24 ÷ 220 ≈ 0.109 A = 109 mA. The setting is 100 mA, so it trips ✅",
-                    "Pump side: 680 Ω 50 W. 24 ÷ 680 ≈ 0.035 A = 35 mA. The setting is 30 mA, so it trips ✅"
+                    "Jumbo side: 220 Ω 50 W. 24 ÷ 220 ≈ 0.109 A = 109 mA. The setting is 100 mA, so it trips",
+                    "Pump side: 680 Ω 50 W. 24 ÷ 680 ≈ 0.035 A = 35 mA. The setting is 30 mA, so it trips"
                 ),
                 Vis(Visual.ELR_TEST, "Change the setting and test resistor and see when the test proves the relay."),
                 Deep("Why do the turns matter? The toroid measures ampere-turns. If the test wire went through TWICE, the relay would see 2 × 35 = 70 mA. So if someone changes the E/L setting, the resistor (or passes) may need to change too. Otherwise the test button might not trip a relay set too high, or might trip it 'easily' and hide a problem. It's the same for the 50 W rating: the resistor gets hot if you hold the button."),
@@ -325,7 +325,7 @@ internal val ugRelaysModule = Module(
                 P("The older Sistec PC1 does the same job with a SET CURRENT knob, Power/Rest LEDs, a CT input and an NC relay. The SC10 is sold as a retrofit replacement for it."),
                 WhyNot("Why not set it while the pump is pumping normally? The setpoint would land ABOVE normal running current. The pump would stop straight away, restart, stop… short-cycling, which overheats the motor and can trip the overload."),
                 quiz("Pump draws 70% when pumping and 45% when snoring. Window is 10%. Pressed SET while snoring. Setpoint?", 1,
-                    "45 + 10 = 55%. That sits between 45 (snoring) and 70 (normal). ✅", "80%", "55%", "35%")
+                    "45 + 10 = 55%. That sits between 45 (snoring) and 70 (normal).", "80%", "55%", "35%")
             )
         ),
         lesson(

@@ -25,7 +25,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +52,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparkstart.app.content.Course
+import com.sparkstart.app.content.Profile
+import com.sparkstart.app.content.Sectors
 import com.sparkstart.app.data.Quiz
 import com.sparkstart.app.data.Store
 import java.text.SimpleDateFormat
@@ -58,64 +64,66 @@ import kotlin.math.roundToLong
 import kotlin.random.Random
 
 @Composable
-private fun HubCard(icon: String, title: String, sub: String, onClick: () -> Unit) {
-    Card(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { onClick() },
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(icon, fontSize = 30.sp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text(sub, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-}
-
-@Composable
 fun PracticeHubScreen(
     store: Store,
     onQuiz: (String?) -> Unit,
     onCards: () -> Unit,
     onCalc: () -> Unit,
-    onFlags: () -> Unit
+    onGame: (String) -> Unit
 ) {
     val v = store.version
+    val cs = MaterialTheme.colorScheme
     val due = if (v >= 0) Course.flashcards.count { store.isDue(it.id) } else 0
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp)) {
         item {
-            Text("🎯 Practice", fontSize = 26.sp, fontWeight = FontWeight.Black)
-            Text("Different ways to make it stick.", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(10.dp))
-            HubCard("🃏", "Flashcards", "$due cards ready. Cards you know come back less often.", onCards)
-            HubCard("🎲", "Mixed quiz", "10 random questions from everything", { onQuiz(null) })
-            HubCard("🧮", "Calculation practice", "Ohm's law, power, series/parallel. Endless new questions.", onCalc)
-            HubCard("🚩", "My flags", "${store.flags.size} things you flagged to check", onFlags)
-            Spacer(Modifier.height(10.dp))
-            Text("Quiz one section", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Practice", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Different ways to make it stick.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+            SectionLabel("Games")
+            ListGroup {
+                NavRow("What would you do?", "Real job scenarios. Pick the safest, smartest next step." + best(store, "scenario"), LineIcons.Wrench) { onGame("scenario") }
+                NavRow("Match-up", "Match terms to what they mean against the clock." + best(store, "match"), LineIcons.Link, showDivider = true) { onGame("match") }
+                NavRow("Speed round", "As many right answers as you can in 60 seconds." + best(store, "speed"), LineIcons.Timer, showDivider = true) { onGame("speed") }
+            }
+            SectionLabel("Study")
+            ListGroup {
+                NavRow("Flashcards", "$due ready. Cards you know come back less often.", LineIcons.Cards) { onCards() }
+                NavRow("Mixed quiz", "10 questions from everything", LineIcons.Practice, showDivider = true) { onQuiz(null) }
+                NavRow("Calculation practice", "Ohm's law, power, series and parallel", LineIcons.Calc, showDivider = true) { onCalc() }
+            }
+            SectionLabel("Quiz one area")
         }
-        items(Course.modules, key = { it.id }) { m ->
-            val best = if (v >= 0) store.bestQuiz(m.id) else -1
-            HubCard(m.emoji, m.title, if (best >= 0) "Best score: $best%" else "Not tried yet", { onQuiz(m.id) })
+        item {
+            ListGroup {
+                Sectors.all.forEachIndexed { i, s ->
+                    val b = if (v >= 0) store.bestQuiz(s.id) else -1
+                    NavRow(s.title, if (b >= 0) "Best score: $b%" else "Not tried yet", LineIcons.forSector(s.icon), showDivider = i > 0) { onQuiz(s.id) }
+                }
+            }
         }
     }
 }
 
+private fun best(store: Store, key: String): String {
+    val b = store.bestGame(key)
+    return if (b > 0) " Best: $b." else ""
+}
+
+/**
+ * Quiz: one question at a time. Pick, then Check. A wrong answer gets a second try
+ * before the answer is shown. Only first-try answers count towards the score.
+ */
 @Composable
-fun QuizScreen(store: Store, moduleId: String?, onBack: () -> Unit) {
+fun QuizScreen(store: Store, scope: String?, onBack: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
-    val questions: List<Quiz> = remember(moduleId, round) { Course.quizzes(moduleId).shuffled().take(10) }
+    val questions: List<Quiz> = remember(scope, round) { Course.quizzesForScope(scope).shuffled().take(10) }
     var idx by remember(round) { mutableIntStateOf(0) }
     var score by remember(round) { mutableIntStateOf(0) }
-    var picked by remember(round, idx) { mutableStateOf<Int?>(null) }
+    var answered by remember(round, idx) { mutableStateOf(false) }
     var saved by remember(round) { mutableStateOf(false) }
-    val title = moduleId?.let { Course.module(it)?.title } ?: "Mixed quiz"
+    val cs = MaterialTheme.colorScheme
 
     Column(Modifier.fillMaxSize()) {
-        Header("🎯 $title", onBack)
+        Header(Course.scopeTitle(scope), onBack)
         if (questions.isEmpty()) {
             Text("No questions here yet.", modifier = Modifier.padding(16.dp))
             return@Column
@@ -123,7 +131,7 @@ fun QuizScreen(store: Store, moduleId: String?, onBack: () -> Unit) {
         if (idx >= questions.size) {
             LaunchedEffect(round) {
                 if (!saved) {
-                    store.recordQuiz(moduleId ?: "mixed", score, questions.size)
+                    store.recordQuiz(scope ?: "mixed", score, questions.size)
                     saved = true
                 }
             }
@@ -132,57 +140,36 @@ fun QuizScreen(store: Store, moduleId: String?, onBack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(if (score * 10 >= questions.size * 8) "🏆" else "💪", fontSize = 64.sp)
-                Text("$score / ${questions.size}", fontSize = 40.sp, fontWeight = FontWeight.Black)
+                Text("$score / ${questions.size}", fontSize = 44.sp, fontWeight = FontWeight.Bold)
+                Text("right first time", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                 Text(
-                    if (score == questions.size) "Perfect!" else "Every wrong answer is something you just learned.",
-                    textAlign = TextAlign.Center
+                    if (score == questions.size) "Perfect round." else "Every one you missed is something you've just learned.",
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp)
                 )
                 Spacer(Modifier.height(20.dp))
-                Button(onClick = { round++ }, modifier = Modifier.fillMaxWidth()) { Text("Try another round") }
+                Button(onClick = { round++ }, modifier = Modifier.fillMaxWidth()) { Text("Another round") }
                 OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Done") }
             }
             return@Column
         }
         val q = questions[idx]
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
-            Text("Question ${idx + 1} of ${questions.size} · Score $score", style = MaterialTheme.typography.labelLarge)
-            Text(q.q, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 10.dp))
-            q.options.forEachIndexed { i, o ->
-                val p = picked
-                val bg = when {
-                    p == null -> MaterialTheme.colorScheme.surfaceVariant
-                    i == q.answer -> Palette.Good.copy(alpha = 0.35f)
-                    i == p -> Palette.Bad.copy(alpha = 0.30f)
-                    else -> MaterialTheme.colorScheme.surfaceVariant
+        LinearProgressIndicator(
+            progress = { idx.toFloat() / questions.size },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(6.dp).clip(RoundedCornerShape(3.dp))
+        )
+        key(round, idx) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
+                Text("Question ${idx + 1} of ${questions.size}", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+                Text(q.q, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 10.dp))
+                ChoiceQuestion(q) { first ->
+                    if (first) score++
+                    answered = true
                 }
-                Text(
-                    o,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(bg)
-                        .clickable(enabled = picked == null) {
-                            picked = i
-                            if (i == q.answer) score++
-                        }
-                        .padding(14.dp)
-                )
-            }
-            val p = picked
-            if (p != null) {
-                Text(
-                    (if (p == q.answer) "✅ Correct! " else "❌ Not this time. ") + q.why,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(top = 10.dp)
-                )
             }
         }
-        if (picked != null) {
+        if (answered) {
             Button(onClick = { idx++ }, modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                Text(if (idx == questions.lastIndex) "See my score" else "Next question →")
+                Text(if (idx == questions.lastIndex) "See my score" else "Next question")
             }
         }
     }
@@ -202,7 +189,7 @@ fun FlashcardScreen(store: Store, onBack: () -> Unit) {
     val mastered = if (v >= 0) Course.flashcards.count { store.box(it.id) >= 3 } else 0
 
     Column(Modifier.fillMaxSize()) {
-        Header("🃏 Flashcards", onBack)
+        Header("Flashcards", onBack)
         Text(
             "Mastered: $mastered / ${Course.flashcards.size}",
             style = MaterialTheme.typography.labelLarge,
@@ -214,8 +201,7 @@ fun FlashcardScreen(store: Store, onBack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text("🎉", fontSize = 56.sp)
-                Text(if (deck.isEmpty()) "All caught up for today!" else "Deck done!", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(if (deck.isEmpty()) "All caught up for today" else "Deck done", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text("Cards you got right come back in a few days. That's how it sticks long-term.", textAlign = TextAlign.Center)
                 Spacer(Modifier.height(16.dp))
                 Button(onClick = { practiceAll = true; round++ }, modifier = Modifier.fillMaxWidth()) { Text("Practise all cards anyway") }
@@ -225,14 +211,14 @@ fun FlashcardScreen(store: Store, onBack: () -> Unit) {
         val c = deck[idx]
         val mod = Course.module(c.moduleId)
         Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.Center) {
-            Text("${idx + 1} / ${deck.size}  ·  ${mod?.emoji ?: ""} ${mod?.title ?: ""}", style = MaterialTheme.typography.labelMedium)
+            Text("${idx + 1} / ${deck.size}  ·  ${mod?.title ?: ""}", style = MaterialTheme.typography.labelMedium)
             Box(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 260.dp)
                     .padding(vertical = 12.dp)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(if (flipped) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                    .background(if (flipped) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
                     .clickable { flipped = !flipped }
                     .padding(24.dp),
                 contentAlignment = Alignment.Center
@@ -250,15 +236,14 @@ fun FlashcardScreen(store: Store, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(12.dp)) {
                 Button(
                     onClick = { store.gradeCard(c.id, false); idx++ },
-                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Bad),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer),
                     modifier = Modifier.weight(1f)
-                ) { Text("😕 Not yet") }
+                ) { Text("Not yet") }
                 Spacer(Modifier.width(10.dp))
                 Button(
                     onClick = { store.gradeCard(c.id, true); idx++ },
-                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Good),
                     modifier = Modifier.weight(1f)
-                ) { Text("😎 Got it") }
+                ) { Text("Got it") }
             }
         }
     }
@@ -340,7 +325,7 @@ fun CalcScreen(store: Store, onBack: () -> Unit) {
     var streak by remember { mutableIntStateOf(0) }
 
     Column(Modifier.fillMaxSize()) {
-        Header("🧮 Calculation practice", onBack)
+        Header("Calculation practice", onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text("Correct in a row: $streak", style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(8.dp))
@@ -370,100 +355,87 @@ fun CalcScreen(store: Store, onBack: () -> Unit) {
             val res = result
             if (res != null) {
                 Text(
-                    if (res) "✅ Correct!" else "❌ Answer: ${fmt(prob.answer)} ${prob.unit}",
+                    if (res) "Correct" else "Answer: ${fmt(prob.answer)} ${prob.unit}",
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     modifier = Modifier.padding(top = 12.dp)
                 )
                 Text("Working: ${prob.working}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp))
-                Button(onClick = { seed = Random.nextInt() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Next question →") }
+                Button(onClick = { seed = Random.nextInt() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Next question") }
             }
             Spacer(Modifier.height(16.dp))
             Callout(
-                "📐", "Cheat sheet",
+                "Cheat sheet",
                 "V = I × R    (volts = amps × ohms)\nI = V ÷ R\nR = V ÷ I\nP = V × I    (watts = volts × amps)\nSeries: R total = R1 + R2 + R3\nParallel (2): R total = (R1 × R2) ÷ (R1 + R2)\nEnergy (kWh) = kW × hours",
-                Palette.Neutral
+                Accent.Standard
             )
         }
     }
 }
 
-// ---------------- progress, flags, about ----------------
+// ---------------- progress, flags, settings ----------------
 
 @Composable
-fun ProgressScreen(store: Store, onLesson: (String) -> Unit, onFlags: () -> Unit, onAbout: () -> Unit) {
+fun ProgressScreen(store: Store, onLesson: (String) -> Unit, onFlags: () -> Unit) {
     val v = store.version
+    val cs = MaterialTheme.colorScheme
     val df = remember { SimpleDateFormat("d MMM yyyy", Locale.getDefault()) }
     val doneLessons = Course.modules.flatMap { it.lessons }.filter { it.id in store.done }
         .sortedByDescending { store.doneAt(it.id) }
     val mastered = if (v >= 0) Course.flashcards.count { store.box(it.id) >= 3 } else 0
-    var confirmReset by remember { mutableStateOf(false) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp)) {
         item {
-            Text("📈 Your progress", fontSize = 26.sp, fontWeight = FontWeight.Black)
-            Text("Saved on this phone automatically.", style = MaterialTheme.typography.bodySmall)
+            Text("Progress", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Saved on this phone automatically.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth()) {
-                StatBox("⭐ ${store.xp}", "XP", Modifier.weight(1f))
-                StatBox("🔥 ${store.displayStreak()}", "streak", Modifier.weight(1f))
                 StatBox("${store.done.size}/${Course.totalLessons}", "lessons", Modifier.weight(1f))
+                StatBox("${store.displayStreak()}", "day streak", Modifier.weight(1f))
+                StatBox("${store.xp}", "points", Modifier.weight(1f))
             }
             Row(Modifier.fillMaxWidth()) {
                 StatBox("${store.quizzesTaken()}", "quizzes", Modifier.weight(1f))
                 StatBox("$mastered", "cards mastered", Modifier.weight(1f))
                 StatBox("${store.flags.size}", "flags", Modifier.weight(1f).clickable { onFlags() })
             }
-            Spacer(Modifier.height(14.dp))
-            Text("By section", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            SectionLabel("By area")
         }
-        items(Course.modules, key = { "m_" + it.id }) { m ->
-            val n = m.lessons.count { it.id in store.done }
-            val best = if (v >= 0) store.bestQuiz(m.id) else -1
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(m.emoji, fontSize = 20.sp)
-                Spacer(Modifier.width(8.dp))
-                Text(m.title, modifier = Modifier.weight(1f))
-                Text("$n/${m.lessons.size}" + if (best >= 0) "  ·  quiz $best%" else "", style = MaterialTheme.typography.labelMedium)
+        item {
+            ListGroup {
+                Sectors.all.forEachIndexed { i, s ->
+                    val ids = Sectors.sectorLessonIds(s)
+                    val n = ids.count { it in store.done }
+                    val b = if (v >= 0) store.bestQuiz(s.id) else -1
+                    if (i > 0) HorizontalDivider(color = cs.outlineVariant)
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(s.title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text("$n/${ids.size}" + if (b >= 0) " · quiz $b%" else "", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+                        }
+                        LinearProgressIndicator(
+                            progress = { if (ids.isEmpty()) 0f else n.toFloat() / ids.size },
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp).clip(RoundedCornerShape(2.dp))
+                        )
+                    }
+                }
+            }
+            SectionLabel("Completed lessons")
+            if (doneLessons.isEmpty()) Text("Nothing yet. Your first lesson is waiting in Learn.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+        }
+        if (doneLessons.isNotEmpty()) {
+            item {
+                ListGroup {
+                    doneLessons.forEachIndexed { i, l ->
+                        val t = store.doneAt(l.id)
+                        NavRow(l.title, if (t > 0) df.format(Date(t)) else "", showDivider = i > 0) { onLesson(l.id) }
+                    }
+                }
             }
         }
         item {
-            Spacer(Modifier.height(14.dp))
-            Text("Completed lessons (tap to review)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            if (doneLessons.isEmpty()) Text("Nothing yet. Your first lesson is waiting in the Learn tab!", modifier = Modifier.padding(vertical = 8.dp))
+            OutlinedButton(onClick = onFlags, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text("My flags (${store.flags.size})") }
         }
-        items(doneLessons, key = { "d_" + it.id }) { l ->
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant).clickable { onLesson(l.id) }.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(l.emoji)
-                Spacer(Modifier.width(8.dp))
-                Text(l.title, modifier = Modifier.weight(1f))
-                val t = store.doneAt(l.id)
-                if (t > 0) Text(df.format(Date(t)), style = MaterialTheme.typography.labelSmall)
-            }
-        }
-        item {
-            Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = onFlags, modifier = Modifier.fillMaxWidth()) { Text("🚩 My flags") }
-            OutlinedButton(onClick = onAbout, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("ℹ️ About & disclaimer") }
-            TextButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                Text("Reset all progress", color = Palette.Bad)
-            }
-        }
-    }
-    if (confirmReset) {
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            title = { Text("Reset everything?") },
-            text = { Text("This wipes your XP, streak, completed lessons, flashcard progress and flags. It can't be undone.") },
-            confirmButton = {
-                Button(onClick = { store.resetAll(); confirmReset = false }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Bad)) { Text("Reset") }
-            },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } }
-        )
     }
 }
 
@@ -473,11 +445,11 @@ fun FlagsScreen(store: Store, onBack: () -> Unit) {
     val df = remember { SimpleDateFormat("d MMM yyyy", Locale.getDefault()) }
     var copied by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        Header("🚩 My flags", onBack)
+        Header("My flags", onBack)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
             item {
                 Text(
-                    "Things you thought might be wrong or confusing. Show these to your TAFE lecturer or supervisor. Use the 🚩 button at the top of any lesson page to add one.",
+                    "Things you thought might be wrong or confusing. Show these to your lecturer or supervisor. Use the flag button at the top of any lesson page to add one.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (store.flags.isNotEmpty()) {
@@ -486,7 +458,7 @@ fun FlagsScreen(store: Store, onBack: () -> Unit) {
                         clip.setText(AnnotatedString("SparkStart – things to check:\n\n$text"))
                         copied = true
                     }, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-                        Text(if (copied) "Copied ✓ (paste into a message)" else "📋 Copy all to send to someone")
+                        Text(if (copied) "Copied. Paste it into a message." else "Copy all to send to someone")
                     }
                 } else {
                     Text("No flags yet.", modifier = Modifier.padding(vertical = 16.dp))
@@ -509,34 +481,73 @@ fun FlagsScreen(store: Store, onBack: () -> Unit) {
 }
 
 @Composable
-fun AboutScreen(store: Store, onBack: () -> Unit) {
+fun SettingsScreen(store: Store, onBack: () -> Unit, onEditProfile: () -> Unit, onFlags: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    var confirmReset by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        Header("ℹ️ About SparkStart", onBack)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Header("Settings", onBack)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+            SectionLabel("Appearance")
+            ListGroup {
+                Column(Modifier.padding(14.dp)) {
+                    Text("Theme", fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.padding(top = 8.dp)) {
+                        listOf("Match phone", "Light", "Dark").forEachIndexed { i, t ->
+                            Pill(t, store.themeMode == i, { store.setTheme(i) })
+                        }
+                    }
+                }
+                HorizontalDivider(color = cs.outlineVariant)
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Larger text", fontWeight = FontWeight.SemiBold)
+                        Text("Makes lesson text bigger", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    }
+                    Switch(checked = store.largeText, onCheckedChange = { store.setLargeText(it) })
+                }
+            }
+            SectionLabel("Your profile")
+            ListGroup {
+                NavRow(
+                    "Edit profile",
+                    if (store.role >= 0) Profile.summary(store.role, store.experience, store.areas) else "Not set up yet",
+                    LineIcons.Learn
+                ) { onEditProfile() }
+                NavRow("My flags", "${store.flags.size} saved", LineIcons.Flag, showDivider = true) { onFlags() }
+            }
+            SectionLabel("About")
             Callout(
-                "⚠️", "Read this first",
-                "SparkStart is a free study aid to give you a head start. It is NOT the Wiring Rules and does not replace your TAFE/RTO training, your supervisor, your site procedures, or the actual standards.\n\n" +
-                    "The content was written in plain English to explain ideas. The app could not check every clause number or limit against the actual text of AS/NZS 3000, because that's a paid, copyrighted document. Anything tagged 📘 or 🧑‍🔧 must be confirmed in your own copy of the standard or on site.\n\n" +
+                "Read this first",
+                "SparkStart is a free study aid. It is not the Wiring Rules and does not replace your training, your supervisor, your site procedures or the standards themselves.\n\n" +
+                    "Lessons explain the rules in plain English with clause references. They don't copy the standard's text, which is copyrighted. Anything marked Standard or Confirm on site must be checked in your own copy of the standard or on site.\n\n" +
                     "Apprentices in WA must hold an electrical training licence and work under supervision. Never work live.",
-                Palette.Bad
+                Accent.Hazard
             )
             Callout(
-                "📘", "Which edition?",
-                "Written against AS/NZS 3000:2018 (the Wiring Rules) including Amendments 1, 2 and 3 (May 2023). In WA you also need the WA Electrical Requirements (WAER), which is free from the WA government website.",
-                Palette.Neutral
+                "Which edition?",
+                "Written against AS/NZS 3000:2018 (the Wiring Rules) with its amendments. In WA you also need the WA Electrical Requirements (WAER), free from the WA government website.",
+                Accent.Standard
             )
             Callout(
-                "🔒", "Privacy",
-                "No account, no ads, no tracking. The app doesn't even have permission to use the internet. Your progress is stored only on this phone.",
-                Palette.Good
+                "Privacy",
+                "No account, no ads, no tracking. The app has no permission to use the internet. Your profile and progress are stored only on this phone.",
+                Accent.Site
             )
-            Callout(
-                "🚩", "Found a mistake?",
-                "Tap 🚩 on the lesson page to save a note. You currently have ${store.flags.size} flag(s). You can copy them all from Progress → My flags.",
-                Palette.Current
-            )
-            Spacer(Modifier.height(12.dp))
-            Text("Version: free & open source. Built automatically on GitHub.", style = MaterialTheme.typography.labelMedium)
+            TextButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text("Reset all progress", color = cs.error)
+            }
+            Text("Free and open source. Built automatically on GitHub.", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         }
+    }
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text("Reset progress?") },
+            text = { Text("This wipes your points, streak, completed lessons, quiz scores, flashcard progress and flags. Your profile and theme are kept. It can't be undone.") },
+            confirmButton = {
+                Button(onClick = { store.resetAll(); confirmReset = false }, colors = ButtonDefaults.buttonColors(containerColor = cs.error, contentColor = cs.onError)) { Text("Reset") }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } }
+        )
     }
 }

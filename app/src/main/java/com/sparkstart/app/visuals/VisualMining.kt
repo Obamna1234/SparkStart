@@ -115,7 +115,7 @@ internal fun PumpSharedSim() {
         // operator standing in water next to the rig
         val personX = jR + 22.dp.toPx()
         stickPerson(Offset(personX, floorY), 52.dp.toPx(), if (waterLive) Palette.Bad else ink)
-        if (fault) label("⚡ pump fault", pX, floorY - 34.dp.toPx(), Palette.Bad, 10f)
+        if (fault) label("pump fault", pX, floorY - 34.dp.toPx(), Palette.Bad, 10f)
         if (live && mode == 1) {
             // loop: pump -> water -> stabiliser legs -> jumbo frame -> jumbo trailing cable earth -> jumbo box
             val loop = listOf(
@@ -131,10 +131,10 @@ internal fun PumpSharedSim() {
             dotsAlong(pumpCable.reversed() + listOf(jIn, jbOut), phase, 12, Orange, 3.5.dp.toPx())
             label("fault returns on the earth core", W * 0.5f, H * 0.29f, Orange, 10f)
         }
-        if (tripped) label("✅ jumbo box protection TRIPPED", W * 0.5f, H * 0.29f, Palette.Good, 11f)
+        if (tripped) label("jumbo box protection TRIPPED", W * 0.5f, H * 0.29f, Palette.Good, 11f)
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        Button(onClick = { fault = !fault }) { Text(if (fault) "Clear the fault" else "Make a pump fault ⚡") }
+        Button(onClick = { fault = !fault }) { Text(if (fault) "Clear the fault" else "Make a pump fault") }
     }
     Explain(
         when {
@@ -262,13 +262,13 @@ internal fun NerSim() {
         drawLine(Palette.Earth, Offset(sx, gY), Offset(mL + W * 0.15f, gY), 3.dp.toPx())
         label("earth system", W * 0.45f, gY + 14.dp.toPx(), Palette.Earth, 9f)
         if (fault) {
-            label("⚡ phase touches frame", W * 0.8f, H * 0.28f, Palette.Bad, 10f)
+            label("phase touches frame", W * 0.8f, H * 0.28f, Palette.Bad, 10f)
             val path = listOf(Offset(sx + 16.dp.toPx(), lineY), Offset(W * 0.8f, lineY), Offset(W * 0.8f, H * 0.35f), Offset(mL + W * 0.15f, H * 0.7f), Offset(mL + W * 0.15f, gY), Offset(sx, gY), Offset(sx, H * 0.43f))
             dotsAlong(path, phase, if (mode == 0) 26 else 8, Palette.Bad, if (mode == 0) 5.dp.toPx() else 3.dp.toPx())
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        Button(onClick = { fault = !fault }) { Text(if (fault) "Clear fault" else "Phase-to-frame fault ⚡") }
+        Button(onClick = { fault = !fault }) { Text(if (fault) "Clear fault" else "Phase-to-frame fault") }
     }
     Explain(
         when {
@@ -332,9 +332,9 @@ internal fun HalfSplitSim() {
     var tested by remember(round) { mutableStateOf(mapOf<Int, Boolean>()) }
     val found = (1..7).any { i -> tested[i] == true && tested[i + 1] == false } ||
         (tested[1] == false) || (tested[8] == true)
-    Text("Supply ➜ 8 connection points ➜ load (dead). Tap a point to test for voltage there.", style = MaterialTheme.typography.bodyMedium)
+    Text("Supply → 8 connection points → load (dead). Tap a point to test for voltage there.", style = MaterialTheme.typography.bodyMedium)
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        Text("🔌", fontSize = 20.sp)
+        Text("Supply", fontSize = 12.sp)
         for (i in 1..8) {
             val res = tested[i]
             Box(
@@ -352,7 +352,7 @@ internal fun HalfSplitSim() {
                 Text("$i", fontWeight = FontWeight.Bold, color = if (res == null) MaterialTheme.colorScheme.onSurface else Color.White)
             }
         }
-        Text("💡", fontSize = 20.sp)
+        Text("Load", fontSize = 12.sp)
     }
     Text("Green = voltage present, red = no voltage. Tests used: ${tested.size}", style = MaterialTheme.typography.labelLarge)
     if (found) {

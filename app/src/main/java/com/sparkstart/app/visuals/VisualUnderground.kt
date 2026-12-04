@@ -98,7 +98,7 @@ internal fun PilotChainSim() {
     Text("Tap a part to open or close it:", style = MaterialTheme.typography.labelLarge)
     chainParts.forEachIndexed { i, p ->
         Text(
-            "${if (states[i]) "✅" else "❌"}  ${i + 1}. $p",
+            "${if (states[i]) "OK" else "OPEN"}  ${i + 1}. $p",
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 2.dp)
@@ -187,7 +187,7 @@ internal fun OutletStartSim() {
 @Composable
 private fun PillToggle(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Text(
-        (if (on) "⚠️ " else "○ ") + text,
+        (if (on) "● " else "○ ") + text,
         fontSize = 12.sp,
         color = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
@@ -260,9 +260,9 @@ internal fun DiodeTestSim() {
     }
     Explain(
         when (cond) {
-            0 -> if (!swapped) "About 0.5–0.6 V one way… now swap the leads." else "…and open circuit (OL) the other way. A diode only passes current in ONE direction. That's a healthy pilot loop. ✅"
-            1 -> "OL both ways = nothing connected. The diode is open or the pilot/earth is broken somewhere (plug, cable, slip ring). ❌"
-            else -> "Near 0 V both ways (a reading in BOTH directions) = shorted diode or pilot touching earth. ❌ The monitoring relay must trip on a short too, because a shorted pilot could fool it."
+            0 -> if (!swapped) "About 0.5–0.6 V one way… now swap the leads." else "…and open circuit (OL) the other way. A diode only passes current in ONE direction. That's a healthy pilot loop."
+            1 -> "OL both ways = nothing connected. The diode is open or the pilot/earth is broken somewhere (plug, cable, slip ring)."
+            else -> "Near 0 V both ways (a reading in BOTH directions) = shorted diode or pilot touching earth. The monitoring relay must trip on a short too, because a shorted pilot could fool it."
         },
         if (ok) Color.Unspecified else Palette.Bad
     )
@@ -350,9 +350,9 @@ internal fun FanRotationSim() {
         drawRoundRect(Color(0xFFFFEB3B).copy(alpha = 0.85f), Offset(bx, cy - bh / 2), Size(bw, bh), androidx.compose.ui.geometry.CornerRadius(bh / 2, bh / 2))
         label(
             when {
-                flow > 0.5f -> "vent bag INFLATES ✅"
-                flow < -0.5f -> "bag DEFLATES / sucks in ❌"
-                running != 0 -> "weak / fighting airflow ⚠️"
+                flow > 0.5f -> "vent bag INFLATES"
+                flow < -0.5f -> "bag DEFLATES / sucks in"
+                running != 0 -> "weak / fighting airflow"
                 else -> "vent bag (fan stopped)"
             },
             bx + bw / 2, cy + 4.dp.toPx(), Color.Black, 11f
@@ -372,7 +372,7 @@ internal fun FanRotationSim() {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         Button(onClick = {
             running = 3
-            msg = if (s1ok && s2ok) "Both stages correct and running together. Full airflow. ✅ Test complete." else "Running both with one backwards. They fight each other: weak airflow, overheating and damage. Go back and test each stage alone."
+            msg = if (s1ok && s2ok) "Both stages correct and running together. Full airflow. Test complete." else "Running both with one backwards. They fight each other: weak airflow, overheating and damage. Go back and test each stage alone."
         }) { Text("Run both") }
         Spacer(Modifier.width(4.dp))
         OutlinedButton(onClick = { round++ }) { Text("New fan") }

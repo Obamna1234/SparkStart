@@ -2,7 +2,7 @@ package com.sparkstart.app.content
 
 import com.sparkstart.app.data.*
 
-enum class HitKind(val label: String) { LESSON("📖 Lesson"), FIX("🛠️ Fault-finding"), QUIZ("❓ Quiz"), CARD("🃏 Flashcard") }
+enum class HitKind(val label: String) { LESSON("LESSON"), FIX("FAULT-FINDING"), QUIZ("QUIZ"), CARD("FLASHCARD") }
 
 class SearchEntry(
     val kind: HitKind,
@@ -116,23 +116,23 @@ object SearchIndex {
                     val body = pg.blocks.joinToString("\n") { blockText(it) }
                     out += SearchEntry(
                         if (hasFix) HitKind.FIX else HitKind.LESSON,
-                        "${l.emoji} ${l.title} › ${pg.title}",
-                        "${m.emoji} ${m.title} · ${l.level.emoji} ${l.level.label}",
+                        "${l.title} › ${pg.title}",
+                        "${m.title} · ${l.level.label}",
                         body, l.id, pi
                     )
                     pg.blocks.filterIsInstance<Quiz>().forEach { q ->
-                        out += SearchEntry(HitKind.QUIZ, q.q, "${l.emoji} ${l.title}", q.options.joinToString(" · ") + "\n" + q.why, l.id, pi, quiz = q)
+                        out += SearchEntry(HitKind.QUIZ, q.q, l.title, q.options.joinToString(" · ") + "\n" + q.why, l.id, pi, quiz = q)
                     }
                 }
             }
         }
         for ((mid, q) in Course.extraQuizzes) {
             val m = Course.module(mid)
-            out += SearchEntry(HitKind.QUIZ, q.q, m?.let { "${it.emoji} ${it.title}" } ?: "Quiz", q.options.joinToString(" · ") + "\n" + q.why, null, 0, quiz = q)
+            out += SearchEntry(HitKind.QUIZ, q.q, m?.title ?: "Quiz", q.options.joinToString(" · ") + "\n" + q.why, null, 0, quiz = q)
         }
         for (c in Course.flashcards) {
             val m = Course.module(c.moduleId)
-            out += SearchEntry(HitKind.CARD, c.front, m?.let { "${it.emoji} ${it.title}" } ?: "Flashcard", c.back, null, 0, card = c)
+            out += SearchEntry(HitKind.CARD, c.front, m?.title ?: "Flashcard", c.back, null, 0, card = c)
         }
         out
     }

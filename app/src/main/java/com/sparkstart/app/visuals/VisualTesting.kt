@@ -69,15 +69,15 @@ private fun meterRead(mode: Int, target: Int): MeterResult {
         }
         4 -> when (target) {
             0 -> MeterResult("ERR", "Continuity mode on a live circuit is dangerous. Isolate first!", danger = true)
-            2 -> MeterResult("BEEP 🔊", "Beep = continuous path. Fuse is good.", good = true)
+            2 -> MeterResult("BEEP", "Beep = continuous path. Fuse is good.", good = true)
             3 -> MeterResult("OL", "No beep: the path is broken. Fuse is blown.", good = true)
             4 -> MeterResult("60 Ω", "May not beep. Most beepers only beep below a few tens of ohms. Use Ω mode to see the real value.")
             1 -> MeterResult("???", "Not for batteries.")
             else -> MeterResult("OL", "No continuity between A and N with loads off.")
         }
         else -> when (target) {
-            0 -> MeterResult("💥", "EXTREME DANGER: in amps mode the meter is almost a dead short. Across 230 V it can explode in your hand (arc flash). Current is measured IN SERIES, or better, with a clamp meter.", danger = true)
-            1 -> MeterResult("💥", "That short-circuits the battery through the meter. Don't.", danger = true)
+            0 -> MeterResult("DANGER", "EXTREME DANGER: in amps mode the meter is almost a dead short. Across 230 V it can explode in your hand (arc flash). Current is measured IN SERIES, or better, with a clamp meter.", danger = true)
+            1 -> MeterResult("DANGER", "That short-circuits the battery through the meter. Don't.", danger = true)
             else -> MeterResult("0.00 A", "Nothing is flowing, so there's nothing to measure.")
         }
     }
@@ -89,7 +89,7 @@ internal fun MultimeterSim() {
     var target by remember { mutableIntStateOf(0) }
     val res = meterRead(mode, target)
     Text("1. Turn the dial:", style = MaterialTheme.typography.labelLarge)
-    PillRow(listOf("OFF", "V~ AC volts", "V⎓ DC volts", "Ω ohms", "🔊 continuity", "A amps"), mode) { mode = it }
+    PillRow(listOf("OFF", "V~ AC volts", "V⎓ DC volts", "Ω ohms", "continuity", "A amps"), mode) { mode = it }
     Text("2. Put the probes on:", style = MaterialTheme.typography.labelLarge)
     PillRow(listOf("Live power point", "AA battery", "Good fuse", "Blown fuse", "Light globe", "Isolated circuit A–N"), target) { target = it }
     Box(
@@ -136,7 +136,7 @@ internal fun InsulationSim() {
     if (tested) {
         val pass = value >= 1f
         Text(
-            if (value > 500f) "Reading: >999 MΩ ✅ PASS" else "Reading: ${f2(value)} MΩ " + if (pass) "✅ PASS" else "❌ FAIL",
+            if (value > 500f) "Reading: >999 MΩ PASS" else "Reading: ${f2(value)} MΩ " + if (pass) "PASS" else "FAIL",
             fontWeight = FontWeight.Bold,
             color = if (pass) Palette.Good else Palette.Bad,
             style = MaterialTheme.typography.titleMedium
@@ -203,8 +203,8 @@ internal fun LoopImpedanceSim() {
     Text("Fault current = 230 V ÷ ${f2(zs)} Ω = ${amps.roundToInt()} A", fontWeight = FontWeight.Bold)
     LabeledSlider("Earth fault-loop impedance Zs: ${f2(zs)} Ω", zs, 0.2f..4f) { zs = it }
     Explain(
-        if (ok) "Low loop impedance → big fault current → a 20 A C-curve breaker trips magnetically, almost instantly. ✅"
-        else "Loop impedance too high → fault current too small for an instant trip. The metal could stay live for too long. ❌ Causes: long run, small cable, loose or high-resistance earth joint.",
+        if (ok) "Low loop impedance → big fault current → a 20 A C-curve breaker trips magnetically, almost instantly."
+        else "Loop impedance too high → fault current too small for an instant trip. The metal could stay live for too long. Causes: long run, small cable, loose or high-resistance earth joint.",
         if (ok) Color.Unspecified else Palette.Bad
     )
     Explain("This uses a simple 10 × rule for a C-curve breaker to show the idea. The real maximum Zs values for each breaker are in a table in Section 8 of the Wiring Rules. Use those, not this slider.")

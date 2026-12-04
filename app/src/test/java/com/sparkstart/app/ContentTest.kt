@@ -2,6 +2,9 @@ package com.sparkstart.app
 
 import com.sparkstart.app.content.Course
 import com.sparkstart.app.content.HitKind
+import com.sparkstart.app.content.Profile
+import com.sparkstart.app.content.Sectors
+import com.sparkstart.app.data.Level
 import com.sparkstart.app.content.SearchIndex
 import com.sparkstart.app.data.Order
 import com.sparkstart.app.data.Quiz
@@ -81,5 +84,47 @@ class ContentTest {
         assertTrue(SearchIndex.search("   ").isEmpty())
         val quizOnly = SearchIndex.search("overload", setOf(HitKind.QUIZ))
         assertTrue(quizOnly.isNotEmpty() && quizOnly.all { it.entry.kind == HitKind.QUIZ })
+    }
+
+    @Test fun sectorsPointAtRealLessons() {
+        val ids = Sectors.all.flatMap { s -> s.subs.map { it.id } } + Sectors.all.map { it.id }
+        assertEquals("sector/topic ids must be unique", ids.size, ids.toSet().size)
+        for (s in Sectors.all) {
+            assertTrue("${s.id} has no topics", s.subs.isNotEmpty())
+            for (c in s.subs) {
+                assertTrue("${c.id} is empty", c.lessonIds.isNotEmpty())
+                for (l in c.lessonIds) assertTrue("${c.id} points at missing lesson $l", Course.lesson(l) != null)
+            }
+        }
+    }
+
+    @Test fun everyLessonIsReachableFromASector() {
+        val reachable = Sectors.all.flatMap { s -> s.subs.flatMap { it.lessonIds } }.toSet()
+        val missing = Course.modules.flatMap { m -> m.lessons.map { it.id } }.filter { it !in reachable }
+        assertTrue("lessons not in any sector: $missing", missing.isEmpty())
+    }
+
+    @Test fun profileAreasAreRealSectors() {
+        for (a in Profile.areas) assertTrue("area ${a.key}", Sectors.sector(a.key) != null)
+        for (c in Profile.coreSectorIds) assertTrue("core $c", Sectors.sector(c) != null)
+    }
+
+    @Test fun profileLevelsAndRecommendations() {
+        assertEquals(Level.BEGINNER, Profile.startLevel(0))
+        assertEquals(Level.BEGINNER, Profile.startLevel(1))
+        assertEquals(Level.INTERMEDIATE, Profile.startLevel(2))
+        assertEquals(Level.INTERMEDIATE, Profile.startLevel(3))
+        assertEquals(Level.ADVANCED, Profile.startLevel(4))
+        assertEquals(Level.ADVANCED, Profile.startLevel(6))
+        val recs = Profile.recommended(setOf("mining"), 2, emptySet(), emptySet())
+        assertTrue(recs.isNotEmpty())
+        assertEquals(Level.INTERMEDIATE, recs.first().level)
+        val none = Profile.recommended(emptySet(), 0, emptySet(), emptySet())
+        assertEquals(Level.BEGINNER, none.first().level)
+    }
+
+    @Test fun quizScopesHaveQuestions() {
+        for (s in Sectors.all) assertTrue("no quiz for ${s.id}", Course.quizzesForScope(s.id).isNotEmpty())
+        assertTrue(Course.quizzesForScope(null).size > 50)
     }
 }

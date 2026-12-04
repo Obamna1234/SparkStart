@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val store = Store(applicationContext)
         setContent {
-            SparkTheme { App(store) }
+            SparkTheme(themeMode = store.themeMode, largeText = store.largeText) { App(store) }
         }
     }
 }

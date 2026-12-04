@@ -352,7 +352,7 @@ internal fun CtOverloadSim() {
     val tableTxt = if (lbl != null) "The settings label on the door says ${k} kW at 1 kV → ${lbl} A. Our maths gives ${f1(flc)} A." else "This size isn't on the door label. Use the motor NAMEPLATE full-load current."
     val ctTxt = if (ctPrim == 0) "No CT: set the overload to the motor FLC, ${f1(flc)} A."
     else "With $ctPrim/5 CTs, the overload only sees 5 A when the motor draws $ctPrim A. So divide: ${f1(flc)} × 5 ÷ $ctPrim = ${f2(dial)} A on the dial." +
-        (if (dial < 1f || dial > 5f) " ⚠ That's outside a 1–5 A dial, so the wrong CT ratio or relay for this motor." else "")
+        (if (dial < 1f || dial > 5f) " That's outside a 1–5 A dial, so the wrong CT ratio or relay for this motor." else "")
     Explain("FLC ≈ kW × 1000 ÷ (1.732 × V × pf × eff). Rule of thumb at 1000 V: about 0.7 A per kW. $tableTxt $ctTxt")
 }
 
@@ -409,7 +409,7 @@ internal fun ElrTestSim() {
     val testMa = 24000f / rs[res]
     Explain(
         "I = V ÷ R = 24 ÷ ${rs[res]} = ${f1(testMa)} mA. Setting $setMa mA → " +
-            (if (testMa >= setMa) "trips ✅ (the test proves it)." else "WON'T trip ❌. The test resistor must make MORE current than the setting. Wrong resistor or wrong setting.") +
+            (if (testMa >= setMa) "trips (the test proves it)." else "WON'T trip. The test resistor must make MORE current than the setting. Wrong resistor or wrong setting.") +
             " (A real relay trips somewhere at or a bit below its setting. The test current must sit above it.)"
     )
     Text("Grading: smaller settings close to the machine", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
@@ -566,8 +566,8 @@ internal fun SnoreSim() {
         OutlinedButton({
             if (!running) msg = "The pump must be RUNNING when you press SET."
             else { setpoint = current + windows[window]
-            msg = if (snoring) "Set while snoring: ${current.toInt()}% + ${windows[window]}% = ${setpoint.toInt()}%. Normal running (80%) is above that, so it keeps pumping. Snoring (50%) is below, so it pauses. ✅"
-            else "Set while pumping NORMALLY: ${current.toInt()}% + ${windows[window]}% = ${setpoint.toInt()}%. Now even normal running is 'too low', so the pump stops almost straight away and short-cycles. ❌ Set it while it's snoring." }
+            msg = if (snoring) "Set while snoring: ${current.toInt()}% + ${windows[window]}% = ${setpoint.toInt()}%. Normal running (80%) is above that, so it keeps pumping. Snoring (50%) is below, so it pauses."
+            else "Set while pumping NORMALLY: ${current.toInt()}% + ${windows[window]}% = ${setpoint.toInt()}%. Now even normal running is 'too low', so the pump stops almost straight away and short-cycles. Set it while it's snoring." }
         }, Modifier.weight(1f)) { Text("Press SET (▲+▼)", fontSize = 11.sp) }
         OutlinedButton({ setpoint = 0f; starts = 0; msg = "Setpoint cleared." }, Modifier.weight(1f)) { Text("Clear setpoint", fontSize = 11.sp) }
     }

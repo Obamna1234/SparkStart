@@ -56,7 +56,7 @@ fun VisualHost(v: Visual, caption: String) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(Modifier.padding(12.dp)) {
-            Text("▶ Interactive. Tap and slide things", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+            Text("INTERACTIVE", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.primary)
             when (v) {
                 Visual.CIRCUIT -> SimpleCircuitSim()
                 Visual.WATER -> WaterSim()
@@ -95,6 +95,10 @@ fun VisualHost(v: Visual, caption: String) {
                 Visual.SNORE -> SnoreSim()
                 Visual.FAN_STAGING -> FanStagingSim()
                 Visual.LEAKY_FEEDER -> LeakyFeederSim()
+                Visual.BATHROOM_ZONES -> BathroomZonesSim()
+                Visual.LADDER_LATCH -> LadderLatchSim()
+                Visual.LOOP_420 -> Loop420Sim()
+                Visual.PV_STRING -> PvStringSim()
             }
             if (caption.isNotBlank()) {
                 Text(caption, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))

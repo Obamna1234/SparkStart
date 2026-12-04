@@ -32,6 +32,66 @@ class Store(context: Context) {
 
     private var lastDay: Long = p.getLong("lastDay", -1L)
 
+    /** 0 = follow the phone, 1 = light, 2 = dark. */
+    var themeMode by mutableIntStateOf(p.getInt("themeMode", 0))
+        private set
+    var largeText by mutableStateOf(p.getBoolean("largeText", false))
+        private set
+
+    fun setTheme(mode: Int) {
+        themeMode = mode.coerceIn(0, 2)
+        p.edit().putInt("themeMode", themeMode).apply()
+    }
+
+    fun setLargeText(on: Boolean) {
+        largeText = on
+        p.edit().putBoolean("largeText", on).apply()
+    }
+
+    // ---------- profile (first-launch setup), kept on the phone only ----------
+    /** True once the person has finished or skipped the setup. */
+    var onboarded by mutableStateOf(p.getBoolean("onboarded", false))
+        private set
+    /** Index into Profile.roles, or -1 if not answered. */
+    var role by mutableIntStateOf(p.getInt("role", -1))
+        private set
+    /** Sector ids the person works in. Empty = all areas. */
+    var areas by mutableStateOf(p.getStringSet("areas", emptySet())?.toSet() ?: emptySet())
+        private set
+    /** Index into Profile.experience, or -1 if not answered. */
+    var experience by mutableIntStateOf(p.getInt("experience", -1))
+        private set
+    var goals by mutableStateOf(p.getStringSet("goals", emptySet())?.toSet() ?: emptySet())
+        private set
+
+    fun saveProfile(role: Int, areas: Set<String>, experience: Int, goals: Set<String>) {
+        this.role = role
+        this.areas = areas
+        this.experience = experience
+        this.goals = goals
+        onboarded = true
+        p.edit()
+            .putBoolean("onboarded", true)
+            .putInt("role", role)
+            .putStringSet("areas", areas)
+            .putInt("experience", experience)
+            .putStringSet("goals", goals)
+            .apply()
+    }
+
+    fun skipOnboarding() {
+        onboarded = true
+        p.edit().putBoolean("onboarded", true).apply()
+    }
+
+    fun bestGame(key: String): Int = p.getInt("game_$key", 0)
+    fun recordGame(key: String, score: Int) {
+        if (score > bestGame(key)) p.edit().putInt("game_$key", score).apply()
+        addXp(score.coerceAtMost(50))
+        touchStreak()
+        version++
+    }
+
     private fun today(): Long = LocalDate.now().toEpochDay()
 
     fun displayStreak(): Int = if (lastDay >= today() - 1) streak else 0
@@ -138,6 +198,10 @@ class Store(context: Context) {
         streak = 0
         lastDay = -1L
         flags = emptyList()
+        // keep the look and the profile the person chose
+        p.edit().putInt("themeMode", themeMode).putBoolean("largeText", largeText)
+            .putBoolean("onboarded", onboarded).putInt("role", role).putStringSet("areas", areas)
+            .putInt("experience", experience).putStringSet("goals", goals).apply()
         version++
     }
 }

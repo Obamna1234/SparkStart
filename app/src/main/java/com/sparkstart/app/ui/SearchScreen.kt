@@ -55,7 +55,7 @@ fun SearchScreen(store: Store, onOpen: (String, Int) -> Unit) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
         item {
-            Text("🔍 Search", fontSize = 26.sp, fontWeight = FontWeight.Black)
+            Text("Search", fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text("Search every lesson, fault-finding guide, quiz and flashcard. Try 'e/l fault', 'how to test a power board' or 'pump overload trip'.",
                 style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(8.dp))
@@ -65,7 +65,7 @@ fun SearchScreen(store: Store, onOpen: (String, Int) -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 placeholder = { Text("How to… / fault / trip / test…") },
-                trailingIcon = { if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("✕") } }
+                trailingIcon = { if (query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { query = "" }) { androidx.compose.material3.Icon(LineIcons.Close, contentDescription = "Clear") } }
             )
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp)) {
                 filters.forEachIndexed { i, (name, _) -> Pill(name, filter == i, { filter = i }) }
@@ -77,9 +77,9 @@ fun SearchScreen(store: Store, onOpen: (String, Int) -> Unit) {
             }
             items(SearchIndex.suggestions) { s ->
                 Text(
-                    "🔎  $s",
+                    s,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant).clickable { query = s }.padding(12.dp)
+                        .background(MaterialTheme.colorScheme.surface).clickable { query = s }.padding(12.dp)
                 )
             }
         } else {
@@ -136,7 +136,7 @@ private fun HitCard(h: SearchHit, onOpen: (String, Int) -> Unit) {
                     q.options.forEachIndexed { i, o ->
                         val right = i == q.answer
                         Text(
-                            "${if (reveal && right) "✅" else "•"} $o",
+                            "${if (reveal && right) "✓" else "•"} $o",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = if (reveal && right) FontWeight.Bold else FontWeight.Normal,
                             modifier = Modifier.padding(top = 2.dp)
