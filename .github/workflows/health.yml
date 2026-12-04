@@ -33,6 +33,9 @@ jobs:
             code=$(curl -sS -o /dev/null -w '%{http_code}' -L --retry 3 --retry-delay 10 --max-time 60 -I "$2" || echo 000)
             if [ "$code" = "200" ]; then
               echo "OK    $1"
+            elif [ "$code" = "429" ] || [ "$code" = "503" ]; then
+              # The server is up but busy (Maven Central often rate-limits GitHub's machines).
+              echo "::warning title=$1 busy::$2 answered $code (up, but busy). Not a failure."
             else
               echo "::error title=$1 unreachable::$2 answered $code"
               fail=1
