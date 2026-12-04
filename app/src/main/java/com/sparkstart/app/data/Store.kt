@@ -43,7 +43,7 @@ class Store(context: Context) {
         p.edit().putInt("themeMode", themeMode).apply()
     }
 
-    fun setLargeText(on: Boolean) {
+    fun useLargeText(on: Boolean) {
         largeText = on
         p.edit().putBoolean("largeText", on).apply()
     }

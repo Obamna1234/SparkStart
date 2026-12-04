@@ -503,7 +503,7 @@ fun SettingsScreen(store: Store, onBack: () -> Unit, onEditProfile: () -> Unit, 
                         Text("Larger text", fontWeight = FontWeight.SemiBold)
                         Text("Makes lesson text bigger", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                     }
-                    Switch(checked = store.largeText, onCheckedChange = { store.setLargeText(it) })
+                    Switch(checked = store.largeText, onCheckedChange = { store.useLargeText(it) })
                 }
             }
             SectionLabel("Your profile")
