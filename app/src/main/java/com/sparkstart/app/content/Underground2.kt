@@ -24,8 +24,8 @@ internal val ugPowerModule = Module(
                 "Earth leakage limits",
                 bullets(
                     "Circuits supplying portable gear and hand tools: 30 mA (personal protection RCDs)",
-                    "Low-voltage circuits underground: earth leakage protection that trips at no more than about 1 A",
-                    "High-voltage circuits underground: no more than about 2 A",
+                    "Low-voltage circuits underground: earth leakage protection with an upper limit set by the site's electrical standard (around 1 A is often quoted)",
+                    "High-voltage circuits underground: a higher upper limit, again set by the site standard (around 2 A is often quoted)",
                     "Earth leakage protection on ALL circuits underground"
                 ),
                 P("Earth leakage devices underground are tested (injection or function test) about monthly, more often if your supervisor decides."),

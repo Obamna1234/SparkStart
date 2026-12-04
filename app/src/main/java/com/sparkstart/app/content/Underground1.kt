@@ -69,7 +69,7 @@ internal val ugStartModule = Module(
                     "FAULT FINDING: measurements to locate faults, preferably on de-energised gear"
                 ),
                 Std("Voltage bands", "ELV: not over 50 V AC / 120 V DC. LV: above ELV up to 1000 V AC / 1500 V DC. HV: above 1000 V AC / 1500 V DC. Underground mobile plant is commonly 1000 V, which is the TOP of low voltage."),
-                Hazard("Lethal current is commonly taken as more than 10 mA AC or 300 mA DC through the body (from AS/NZS 60479 work on current effects). That's tiny.")
+                Hazard("It doesn't take much. Around 10 mA of AC can make your muscles lock so you can't let go, and a few tens of milliamps through the chest for long enough can stop the heart (AS/NZS 60479 describes these effects). That's why 30 mA and smaller RCDs are used.")
             ),
             page(
                 "Paperwork that keeps you alive",
@@ -290,7 +290,7 @@ internal val ugPpeModule = Module(
                 order(
                     "Put the glove check in order",
                     "Take gloves and outers out of their bag",
-                    "Check the test date (re-test or replace within 12 months of first opening)",
+                    "Check the test date on the glove. In-service gloves are commonly re-tested every 6 months (AS/NZS 2225). Some sites replace them instead. Follow your site's rule",
                     "Look over both gloves for cuts, cracks, holes, swelling or chemical damage",
                     "Trap air and roll the cuff to pressurise the glove",
                     "Listen and feel for air leaking out",
@@ -308,7 +308,7 @@ internal val ugPpeModule = Module(
                     "Outers must be the right size so they don't stretch the insulating glove",
                     "Failed gloves: remove from service immediately and dispose of properly"
                 ),
-                quiz("How often must 1000 V gloves be re-tested or replaced?", 1, "Within 12 months, counted from when a new sealed pair is first opened.", "Every 5 years", "Every 12 months", "Only when they look worn", "Never, they don't wear out")
+                quiz("How often are insulating gloves in use commonly re-tested?", 1, "Every 6 months is the common interval under AS/NZS 2225. Some sites replace gloves instead of re-testing. Always check the date on the glove and follow your site's rule. Air-test them before every use.", "Every 5 years", "Every 6 months (or your site's rule)", "Only when they look worn", "Never, they don't wear out")
             )
         ),
         lesson(

@@ -90,7 +90,7 @@ private val scenarios = listOf(
         "A pump trips on overload a few minutes after each start. What's the best next step?",
         listOf(
             Choice("Turn the overload setting up until it stops tripping", Rating.UNSAFE, "The overload is set to protect the motor. Winding it up hides the fault and can burn the motor out."),
-            Choice("Measure the running current on each phase and compare it with the motor nameplate", Rating.BEST, "High or uneven current points to a blocked or worn pump, a lost phase or a bad connection. Then find the cause."),
+            Choice("Measure the running current on each phase at the starter and compare it with the motor nameplate", Rating.BEST, "High or uneven current points to a blocked or worn pump, a lost phase or a bad connection. Then find the cause."),
             Choice("Keep resetting it and restarting", Rating.UNSAFE, "Repeated hot restarts stress the motor. Find out why it's drawing too much current.")
         )
     ),

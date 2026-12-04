@@ -33,7 +33,7 @@ internal val miningModule = Module(
                 bullets(
                     "WA Work Health and Safety (Mines) Regulations 2022 (replaced the old Mines Safety and Inspection regs on 31 March 2022)",
                     "AS/NZS 3000 Wiring Rules still apply as the base",
-                    "AS/NZS 3007: electrical equipment in mines and quarries",
+                    "AS/NZS 3007: surface installations at mines and quarries (including the surface part of underground mines)",
                     "AS/NZS 4871 series: electrical equipment for mines (incl. mobile machines)",
                     "AS/NZS 2802: reeling and trailing cables (non-coal)",
                     "AS/NZS 2081: electrical protection devices for mines",
@@ -76,7 +76,7 @@ internal val miningModule = Module(
                     "A PILOT core for earth-continuity monitoring",
                     "Screens and tough outer sheath (depending on cable type)"
                 ),
-                Std("AS/NZS 2802:2000 + WHS (Mines) Regs r.641E", "In WA, trailing and reeling cables must conform to AS/NZS 2802 and have a pilot core arranged to cut off supply if earth continuity is lost. An end-of-line resistor or diode at the machine end completes the pilot loop. The monitoring must trip on an open-circuit OR a short-circuit pilot. Relays are tested routinely and labelled with the test date (r.641C, r.641F). Source: WorkSafe WA guidance on trailing and reeling cables."),
+                Std("AS/NZS 2802:2000 + WHS (Mines) Regs r.641E", "In WA, trailing and reeling cables must conform to AS/NZS 2802 and have a pilot core arranged to cut off supply if earth continuity is lost. An end-of-line resistor or diode at the machine end completes the pilot loop. The monitoring must trip on an open-circuit OR a short-circuit pilot. Relays are labelled with the test date and who tested them (r.641C), and earth continuity protection is routinely tested: monthly at underground mines (r.641F). Source: WorkSafe WA guidance on trailing and reeling cables."),
                 Vis(Visual.PILOT_CORE, "Break the earth, cut the pilot, or unplug. Watch the relay trip.")
             ),
             page(
@@ -152,7 +152,7 @@ internal val miningModule = Module(
                 Vis(Visual.INDUCTION_MOTOR, "Fan motors are three-phase induction motors. Swap two phases and it runs backwards, and backwards fans move far less air."),
                 Hazard("A stopped fan isn't just a broken machine. Air quality in that area can become dangerous. Sites have rules about who can stop fans and what happens when one stops."),
                 faults(
-                    "Fan trips on overload: check for a damaged impeller, blocked/collapsed ducting, bearings, and current on all phases",
+                    "Fan trips on overload: check for a damaged or rubbing impeller, worn or seized bearings, a lost phase or low voltage. Read the current on each phase at the starter",
                     "Earth-leakage trip: water in the motor, cable or plug? Isolate and insulation test.",
                     "Won't start: check the control circuit (stops, interlocks, coil voltage) before the motor",
                     "Runs but weak airflow: check rotation direction and ducting"
@@ -167,7 +167,7 @@ internal val miningModule = Module(
                 Ask("This is how the hazard was explained to an apprentice on a WA mine site. Confirm your site's exact rule, what it calls this hazard, and how your jumbos' pump outlets are protected with your supervisor or site electrical engineer. Then flag this page with a note so you remember."),
                 faults(
                     "Pump won't start: check water level controls (floats stuck/probes dirty), control circuit, protection trips",
-                    "Starts then trips: overload (blocked impeller, wrong rotation) or earth leakage (water in motor/cable)",
+                    "Starts then trips: overload (jammed impeller, lost phase, low voltage) or earth leakage (water in the motor, leads or plugs)",
                     "Runs but no water: wrong rotation, air-locked, blocked suction, worn impeller",
                     "Always isolate and remove the plug before pulling a pump out of the sump"
                 )
@@ -272,7 +272,7 @@ internal val miningModule = Module(
                 bullets(
                     "Earth-leakage trips: water in plugs, damaged trailing cables, motor insulation breakdown",
                     "Earth-continuity trips: plug not seated, damaged pins, cable damage, termination at the machine end",
-                    "Overloads: blocked fans/pumps, wrong rotation, low voltage on long runs",
+                    "Overloads: jammed or damaged fans and pumps, a lost phase, low voltage on long runs",
                     "Low voltage at machines: long cable runs and big starting currents"
                 ),
                 WhyNot("Why can't you swap plugs between outlets until one 'works'? You might move a faulty cable onto another outlet and trip that, or hide the real fault. Worse, you might energise a damaged cable someone's touching. Find the fault properly."),

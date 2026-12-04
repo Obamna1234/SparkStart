@@ -109,7 +109,7 @@ internal val commercialModule = Module(
                 "Safety services",
                 P("Safety services are things that must keep working in a fire: fire pumps, smoke control fans, fire detection, evacuation systems, some lifts."),
                 WhyNot("Why aren't fire services on the general main switch? Firefighters often shut off general power in a burning building. Safety services are arranged with their own clearly marked main switches and protected cabling so they keep running while everything else is off."),
-                Std("Section 7 (safety services)", "Supply arrangements, cabling and protection for safety services are in Section 7. For example, a fire pump's main switch must be labelled 'IN THE EVENT OF FIRE DO NOT SWITCH OFF' (Clause 7.2.4.4), and fire pump protection must be sized so it won't trip during normal running. Look up the details rather than assuming normal rules apply."),
+                Std("Section 7 (safety services)", "Supply arrangements, cabling and protection for safety services are in Section 7. For example, safety services have their own clearly labelled main switches that must not be switched off during a fire, and fire pump protection is chosen so it won't trip while the pump is doing its job. Look up the details rather than assuming normal rules apply."),
                 Hazard("Isolating a safety service (fire pump, smoke fan) can leave a building unprotected. It must be coordinated with the building's fire systems people. Never isolate without permission.")
             )
         ),

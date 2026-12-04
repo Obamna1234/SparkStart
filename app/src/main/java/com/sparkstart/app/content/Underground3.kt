@@ -113,13 +113,13 @@ internal val ugCablesModule = Module(
                 "Test before it goes in service",
                 bullets(
                     "Point-to-point resistance of every core (power, earth, pilot), recorded",
-                    "Rough guide for a 50 mm² trailing cable: pilot about 5 Ω per 100 m, power core about 0.05 Ω per 100 m",
+                    "Rough guide (Type 241 cable datasheets): the pilot can be up to about 5.5 Ω per 100 m on cables up to 35 mm², and up to about 3 Ω per 100 m on bigger cables. A 50 mm² power core is only about 0.04 Ω per 100 m. Check the datasheet for your cable",
                     "Check phase identification and orientation at each end",
                     "Insulation resistance between phases and phase to earth at the approved test voltage",
                     "Label with the asset number and record it in the cable register"
                 ),
                 Std("AS/NZS 1747", "Reeling, trailing and feeder cables for mining: repair, testing and fitting of accessories (including soldering requirements)."),
-                quiz("A new 100 m trailing cable's pilot core measures about 5 Ω end to end. Is that reasonable?", 0, "Yes. The pilot is a much smaller conductor than the power cores, so a few ohms per 100 m is normal.", "Yes, that's normal for a pilot core", "No, it should be 0.05 Ω", "No, it should be OL", "No, it should be 500 Ω")
+                quiz("A new 100 m trailing cable with 35 mm² power cores has a pilot core that measures about 5 Ω end to end. Is that reasonable?", 0, "Yes. The pilot is a much smaller conductor than the power cores. Datasheets allow up to about 5.5 Ω per 100 m on cables this size, so 5 Ω is within it. Bigger cables have a lower limit (about 3 Ω per 100 m).", "Yes, that's normal for a pilot core", "No, it should be 0.05 Ω", "No, it should be OL", "No, it should be 500 Ω")
             )
         ),
         lesson(

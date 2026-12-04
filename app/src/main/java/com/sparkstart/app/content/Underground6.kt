@@ -412,13 +412,17 @@ internal val ugTroubleModule = Module(
                 faults(
                     "Look at the relay: did it trip on thermal overload, phase loss/unbalance, or PTC (motor thermistor = motor got hot)?",
                     "Check the setting against the nameplate FLC (do the CT maths if CT-fed)",
-                    "If your site allows a test run: clamp all THREE phases while it runs. Compare with FLC and with each other. One phase near zero = lost phase. All high = mechanical/hydraulic/low voltage",
+                    "Read the current first where the box already shows it: the pump controller's current % or the electronic overload's display, if it has one",
+                    "If your site allows a test run: clamp each of the THREE phases where they leave the starter box, one at a time. Compare with the nameplate FLC and with each other. One phase near zero = lost phase. All high = mechanical/hydraulic/low voltage",
                     "Measure the incoming voltage on all three phases",
                     "Isolate, lock, tag, test dead. Then IR-test the cable and motor, and measure winding resistances: all three should be nearly equal",
                     "Pull the pump (isolated): does the impeller spin freely by hand? Look for debris and wear",
                     "Check the discharge: hose connected and intact, head reasonable, check valve OK",
                     "Check rotation after any re-termination (a reversed submersible pumps poorly)"
                 ),
+                P("Where to clamp: at the STARTER BOX, on the outgoing phases to the pump. Not at the pump. The pump is down in the sump, and its cable usually runs back to the box through extension leads joined back-to-back. The box is the only place you can get to each phase on its own."),
+                WhyNot("Why not just clamp the pump cable out in the drive? A trailing cable carries all three phases (and the earth) together. Their magnetic fields cancel, so a clamp around the whole cable reads about zero, or only the leakage. You need each phase on its own, and that's inside the box."),
+                Ask("Clamping inside a live starter box is live testing. Only do it if you're authorised, with your site's procedure, permit, PPE (gloves, arc-rated face shield and clothing) and a safety observer. Some sites fit a current display or test points so the box doesn't need opening. Use those if you have them."),
                 Vis(Visual.CT_OVERLOAD, "Is the overload set right?"),
                 quiz("Clamp readings: L1 38 A, L2 39 A, L3 0 A on a 26 A-rated pump. Most likely cause?", 2,
                     "One phase missing: the other two carry far more than FLC. Check fuses, contactor tips, plug pins and the cable core.",
@@ -445,16 +449,16 @@ internal val ugTroubleModule = Module(
                 faults(
                     "Note the E/L trip. Don't keep resetting",
                     "Isolate, lock, tag and test dead at the starter",
-                    "Unplug the pump. IR-test the starter outlet side, then the cable + pump side, phase to earth and phase to phase",
-                    "If the cable + pump side is low: separate the cable from the pump (at a joint or the pump's entry, if allowed) and test each on its own",
-                    "Low on the cable: find the damage and replace or repair it to standard. Low on the motor: the pump goes to the workshop (wet motor, seal failure)",
+                    "Unplug the pump cable at the box. IR-test the starter outlet side, then the whole run (extension leads + pump), phase to earth and phase to phase",
+                    "If the run is low: split it at the back-to-back couplers. Pumps are usually fed through one or more extension leads joined back-to-back, so uncouple them and test each lead on its own, then the pump with its own tail",
+                    "Low on a lead: tag it out and send it for repair or replace it. Low on the pump with its tail: the pump goes to the workshop (wet motor, seal failure, damaged tail)",
                     "Everything reads good? Look at the starter: water inside, toroid wiring, relay setting/multiplier, and test the relay with the E/L TEST button",
                     "After the repair: IR test again, plug in, prove E/L TEST works, then run"
                 ),
                 Vis(Visual.HALF_SPLIT, "Half-splitting a fault"),
-                quiz("Pump unplugged: starter side IR is fine, cable + pump reads 0.05 MΩ to earth. Next step?", 0,
-                    "Split it again: test the cable and the pump motor separately to see which one holds the fault.",
-                    "Separate the cable from the pump and test each", "Reset and run it", "Replace the E/L relay")
+                quiz("Pump unplugged at the box: starter side IR is fine, the run (extension leads + pump) reads 0.05 MΩ to earth. Next step?", 0,
+                    "Split it again at the back-to-back couplers: test each extension lead and the pump on its own to see which one holds the fault.",
+                    "Uncouple the leads and test each part on its own", "Reset and run it", "Replace the E/L relay")
             )
         ),
         lesson(

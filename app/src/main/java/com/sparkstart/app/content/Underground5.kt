@@ -113,7 +113,7 @@ internal val ugFansPumpsModule = Module(
                 ),
                 Hazard("Running dry or 'dead-headed' (against a closed valve) quickly destroys the stator and can burn drive belts. After maintenance, CHECK every valve is back in the operating position."),
                 faults(
-                    "Pump trips on overload: blocked or closed discharge? seized rotor? check current on all phases",
+                    "Pump trips on overload: blocked or closed discharge? seized rotor? check the current on each phase at the starter",
                     "Pump stops on low flow: valve shut, blockage, worn stator, air in suction",
                     "Won't start: float/level control, remote start/stop, control circuit, protection trips",
                     "Electrical tests as for fans: earth ≤ 0.5 Ω (earth disconnected at starter), IR, winding resistance, rotation"
@@ -147,11 +147,12 @@ internal val ugWorkshopModule = Module(
                 bullets(
                     "Earth continuity: plug earth pin to exposed metal ≤ 1 Ω (minus lead resistance)",
                     "Insulation resistance: actives and neutral joined, to earth or exposed metal, switch ON, ≥ 1 MΩ",
-                    "Portable RCDs: trip at 30 mA within 40 ms (Type II)",
+                    "RCD trip-time test (AS/NZS 3760): a Type II (30 mA) RCD must trip within 300 ms at 30 mA. A Type I (10 mA) RCD must trip within 40 ms at 10 mA",
                     "Double insulated (Class II) gear has the square-inside-a-square symbol, so there's no earth test, just IR to accessible metal"
                 ),
                 Hazard("Never file the earth pin down on a 15 A plug to make it fit a 10 A socket. That defeats the protection the bigger earth pin gives."),
-                Std("AS/NZS 3760", "In-service safety inspection and testing. Intervals depend on the environment. Underground and construction areas are about every 3 months.")
+                Std("AS/NZS 3760", "In-service safety inspection and testing. Intervals depend on the environment: construction sites test gear every 3 months (AS/NZS 3012). Mines set their own intervals in their electrical management plan, often 3-monthly underground."),
+                Ask("What is your site's test-and-tag interval and tag colour for this period? Check the site procedure.")
             ),
             page(
                 "Tags and intervals",

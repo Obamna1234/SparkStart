@@ -254,7 +254,7 @@ internal val rulesModule = Module(
                     "AS/NZS 4777.1:2024: inverter connections (solar); AS/NZS 5033: PV arrays; AS/NZS 5139:2019 Amd 1:2025: battery systems (mandatory in WA from 19 June 2026)",
                     "AS/NZS 3003: patient areas (hospitals, medical)",
                     "AS/NZS 1768: lightning protection",
-                    "Mining: AS/NZS 3007 (mines and quarries), AS/NZS 4871 (mining equipment), AS/NZS 2802 (reeling/trailing cables), AS/NZS 1747 (trailing cable repair & testing), AS/NZS 2081 (mining protection devices), AS/NZS 60079 series (explosive atmospheres), AS 2067 (HV substations)"
+                    "Mining: AS/NZS 3007 (surface installations at mines and quarries), AS/NZS 4871 (mining equipment), AS/NZS 2802 (reeling/trailing cables), AS/NZS 1747 (trailing cable repair & testing), AS/NZS 2081 (mining protection devices), AS/NZS 60079 series (explosive atmospheres), AS 2067 (HV substations)"
                 ),
                 Tip("You don't need to memorise these. Just know they exist and roughly what each one covers.")
             )
