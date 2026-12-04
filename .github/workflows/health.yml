@@ -1,0 +1,82 @@
+name: Daily health check
+
+# Checks, once a day, that everything outside this repo that a SparkStart build needs is
+# still there: the download servers for Gradle, Android and Kotlin parts, the GitHub
+# actions the build uses (at the exact pinned commits), and the latest release with its APK.
+# It builds nothing, publishes nothing and uses no keys. If anything is missing, the run
+# fails and GitHub emails the owner. See claude/MAINTENANCE.md in the project.
+
+on:
+  schedule:
+    - cron: "37 19 * * *" # 19:37 UTC = 3:37 am Perth time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    name: Outside services
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Download servers the build needs
+        run: |
+          set -u
+          fail=0
+          check() {
+            # $1 = what it is, $2 = URL that must exist
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -L --retry 3 --retry-delay 10 --max-time 60 -I "$2" || echo 000)
+            if [ "$code" = "200" ]; then
+              echo "OK    $1"
+            else
+              echo "::error title=$1 unreachable::$2 answered $code"
+              fail=1
+            fi
+          }
+          check "Gradle 8.14.3 download"            "https://services.gradle.org/distributions/gradle-8.14.3-bin.zip"
+          check "Google Maven (Android Gradle 8.7.3)" "https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/8.7.3/gradle-8.7.3.pom"
+          check "Google Maven (Compose BOM)"         "https://dl.google.com/dl/android/maven2/androidx/compose/compose-bom/2024.12.01/compose-bom-2024.12.01.pom"
+          check "Maven Central (Kotlin 2.0.21)"      "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.0.21/kotlin-stdlib-2.0.21.pom"
+          check "Gradle Plugin Portal"               "https://plugins.gradle.org/m2/org/jetbrains/kotlin/android/org.jetbrains.kotlin.android.gradle.plugin/2.0.21/org.jetbrains.kotlin.android.gradle.plugin-2.0.21.pom"
+          check "Android SDK repository"             "https://dl.google.com/android/repository/repository2-3.xml"
+          check "Android emulator images"            "https://dl.google.com/android/repository/sys-img/google_apis/sys-img2-3.xml"
+          exit $fail
+
+      - name: Pinned GitHub actions still exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          fail=0
+          refs=$(grep -hoE 'uses: [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[A-Za-z0-9_./-]+)?@[0-9a-f]{40}' .github/workflows/*.yml | sed 's/^uses: //' | sort -u)
+          for r in $refs; do
+            repo=$(echo "${r%@*}" | cut -d/ -f1-2)
+            sha=${r#*@}
+            if gh api "repos/$repo/commits/$sha" --silent 2>/dev/null; then
+              echo "OK    $repo @ ${sha:0:7}"
+            else
+              echo "::error title=Action missing::$repo commit $sha can't be found. The build would fail."
+              fail=1
+            fi
+          done
+          exit $fail
+
+      - name: Latest release is downloadable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          tag=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)
+          if [ -z "$tag" ]; then echo "::error title=No release::No published release found"; exit 1; fi
+          v=$(tr -d ' \r\n' < VERSION)
+          apk=$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name | select(endswith(".apk"))] | length')
+          echo "Latest release: $tag (VERSION file says $v), APKs attached: $apk"
+          if [ "$apk" -lt 1 ]; then echo "::error title=Release has no APK::$tag has no APK attached"; exit 1; fi
+          if [ "v$v" != "$tag" ]; then
+            echo "::warning title=VERSION not released::VERSION is $v but the latest release is $tag. A release may have failed part-way."
+          fi

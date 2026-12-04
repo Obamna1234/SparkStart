@@ -1,6 +1,6 @@
 name: Build, test & release
 
-# Every push / PR: unit tests, debug test APK, emulator smoke test, security checks.
+# Every push / PR / monthly schedule: unit tests, debug test APK, emulator smoke test, security checks.
 # Push to main: if all of those pass, build the release-signed APK inside the protected
 # "release" environment. If VERSION names a version with no v<version> tag yet, also create
 # the tag + GitHub Release (with the signed APK) using this workflow's own token.
@@ -13,6 +13,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # Monthly test build of main (4th of the month, 20:41 UTC). Tests only: it never signs or publishes.
+  schedule:
+    - cron: "41 20 4 * *"
 
 permissions:
   contents: read
@@ -151,7 +154,7 @@ jobs:
   release:
     name: Sign (and publish if VERSION is new)
     needs: [test, device-test, security]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment: release
     concurrency:

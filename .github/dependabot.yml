@@ -1,0 +1,23 @@
+# Dependabot opens pull requests when the build's parts or the GitHub actions need updating.
+# Pull requests are built and tested but never signed or published. Merging one does not
+# release anything: a release still needs a VERSION change after the owner says "release it".
+version: 2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    groups:
+      android-and-kotlin:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]
