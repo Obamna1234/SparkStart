@@ -8,6 +8,10 @@ updates:
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 5
+    # Major versions (e.g. Android Gradle plugin 8 -> 9) need hand migration; Claude does those on request.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       android-and-kotlin:
         patterns: ["*"]
